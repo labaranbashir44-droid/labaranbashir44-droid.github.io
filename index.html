@@ -392,16 +392,22 @@
 
 
   /* ---------- Bottom nav ---------- */
+  /* menu behind the padlock: Home / Library / Admin */
   .bottomnav{
-    position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:520px;
-    display:flex; background:var(--ink); backdrop-filter:blur(16px);
-    border-top:1px solid var(--line); padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    position:fixed; top:calc(env(safe-area-inset-top, 0px) + 64px); right:max(12px, calc((100vw - 520px) / 2 + 12px)); left:auto; width:170px;
+    display:none; flex-direction:column; gap:2px; background:var(--ink); z-index:60;
+    border:1px solid var(--line); border-radius:14px; padding:6px; box-shadow:0 10px 30px rgba(0,0,0,.35);
   }
+  .bottomnav.open{display:flex;}
   .nav-btn{
-    flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 4px;
-    color:var(--sand-dim); font-size:.66rem; font-weight:600; border-radius:10px; transition:color .2s;
+    display:flex; flex-direction:row; align-items:center; gap:12px; padding:12px 12px;
+    color:var(--sand-dim); font-size:.9rem; font-weight:600; border-radius:10px; transition:color .2s;
   }
   .nav-btn svg{width:20px; height:20px;}
+  .copy-toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); background:#000; color:#fff;
+    padding:10px 18px; border-radius:20px; font-size:.85rem; z-index:90; opacity:0; pointer-events:none; transition:opacity .2s;}
+  .copy-toast.show{opacity:.92;}
+  #houseInterpretations .reading-item-answer{cursor:pointer; -webkit-tap-highlight-color:rgba(0,0,0,.12);}
   .nav-btn.active{color:var(--gold-bright);}
 
   @media(min-width:521px){
@@ -414,6 +420,7 @@
     display:grid; grid-template-columns:1fr auto 1fr; align-items:end; gap:10px; margin-bottom:16px;
   }
   .wasan-team-field{text-align:center; min-width:0;}
+  .subj-form .wasan-team-field input{font-size:1.1rem;}
   .wasan-team-field label{
     display:block; font-family:var(--ff-mono); font-size:.66rem; letter-spacing:.1em; text-transform:uppercase;
     color:var(--gold); margin-bottom:6px;
@@ -880,7 +887,7 @@
   <div class="bottomnav">
     <button class="nav-btn active" data-screen="reading">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-      <span>Reading</span>
+      <span>Home</span>
     </button>
     <button class="nav-btn" data-screen="library">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
@@ -955,10 +962,12 @@
     {id:'neman-aiki', name:'NEMAN AIKI'},
     {id:'komen-aiki', name:'KOMEN AIKI/MATSAYI'},
     {id:'lotto', name:'LOTTO'},
-    {id:'kishiya', name:'MATSALAR KISHIYA'}
+    {id:'kishiya', name:'MATSALAR KISHIYA'},
+    {id:'bashi', name:'BASHI'},
+    {id:'samun-kudi-yau', name:'ZAN SAMU KUDI YAU?'}
   ];
   // Categories added after the first release: appended once into previously saved data (then tracked in seededCats so admin deletions stick).
-  var LATE_CATEGORY_IDS = ['siffar-mutumin-da-ake-nema','wasan-kwallon-kafa','idan-wani-abu-ya-bata','sadakar-da-zaayi','adduar-da-zaayi','adadin-kudi','mace-mazinaciya','shekarun-rayuwa','lokacin-mutuwa','babin-yaki','fitar-da-suna','hasashen-yanayi','neman-aiki','komen-aiki','lotto','kishiya'];
+  var LATE_CATEGORY_IDS = ['siffar-mutumin-da-ake-nema','wasan-kwallon-kafa','idan-wani-abu-ya-bata','sadakar-da-zaayi','adduar-da-zaayi','adadin-kudi','mace-mazinaciya','shekarun-rayuwa','lokacin-mutuwa','babin-yaki','fitar-da-suna','hasashen-yanayi','neman-aiki','komen-aiki','lotto','kishiya','bashi','samun-kudi-yau'];
   // Category list is always kept in A-Z order (punctuation/apostrophes ignored).
   function sortCategoriesAZ(list){
     return list.sort(function(a, b){
@@ -1311,7 +1320,11 @@
     sataChoice: null, // 'tabbatar' | 'ban-tabbatar' — SATA: whether user is sure the item was stolen (option 1) or not sure it was stolen vs lost (option 2)
     soyayyaGender: null, // 'namiji' or 'mace' — who the SOYAYYA question is about; determines which love interpretation (opposite gender) is shown
     shekaruWho: null, // 'sail' or 'masul' — SANIN SHEKARUN RAYUWA: whose lifespan is being read
+    bashiChoice: null, bashiNames: {karba:'', biya:''}, // BASHI: 'karba' | 'biya' + name per choice
     kishiyaCount: null, // 1|2|3 — KISHIYA: how many kishiyoyi to read
+    ryName: '', ryGender: null, // RAYUWA: name + gender (namiji|mace) of the person being read; both required
+    aureSaurayi: '', aureBudurwa: '', // AURE: names of saurayi and budurwa; both required
+    subj: {}, kishiyaNames: ['','',''], // SUNA+JINSI layer (per category) and MATSALAR KISHIYA names
     yanayiChoice: null, // 'zafi'|'sanyi'|'ruwa'|'iska' — HASASHEN YANAYI: chosen weather
     yakiA: '', yakiB: '', yakiSide: null, // BABIN YAKI: two side names + which one is supported (a|b)
     zinaGender: null, // 'namiji' or 'mace' — GANE MAZINACI/ MAZINACIYA: who is being investigated
@@ -1852,8 +1865,53 @@
     b.addEventListener('click', function(){ goToScreen(b.dataset.screen); });
   });
 
-  document.getElementById('lockBtn').addEventListener('click', function(){
-    goToScreen('admin');
+  // Padlock opens the menu (Home / Library / Admin); the bottom bar is gone.
+  var navMenu = document.querySelector('.bottomnav');
+  document.getElementById('lockBtn').addEventListener('click', function(e){
+    e.stopPropagation();
+    navMenu.classList.toggle('open');
+  });
+  navBtns.forEach(function(b){ b.addEventListener('click', function(){ navMenu.classList.remove('open'); }); });
+  document.addEventListener('click', function(e){
+    if(navMenu.classList.contains('open') && !navMenu.contains(e.target)) navMenu.classList.remove('open');
+  });
+
+  // Tap a hukunci text to copy only that text (category names/headings are not copied).
+  var copyToast = document.createElement('div');
+  copyToast.className = 'copy-toast';
+  document.body.appendChild(copyToast);
+  function showCopyToast(msg){
+    copyToast.textContent = msg; copyToast.classList.add('show');
+    clearTimeout(showCopyToast._t);
+    showCopyToast._t = setTimeout(function(){ copyToast.classList.remove('show'); }, 1400);
+  }
+  function copyPlain(text, done){
+    var fallback = function(){
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand('copy'); document.body.removeChild(ta); done(ok);
+      }catch(err){ done(false); }
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ done(true); }, fallback);
+    } else { fallback(); }
+  }
+  document.getElementById('houseInterpretations').addEventListener('click', function(e){
+    var ans = e.target.closest ? e.target.closest('.reading-item-answer') : null;
+    if(!ans || e.target.closest('button, input, textarea, select')) return;
+    // copy ALL hukunci texts of the category at once (no headings/category names)
+    var parts = [];
+    document.querySelectorAll('#houseInterpretations .reading-item-answer').forEach(function(el){
+      var c = el.cloneNode(true);
+      c.querySelectorAll('.num').forEach(function(n){ n.remove(); });
+      var t = (c.textContent || '').replace(/\s+/g, ' ').trim();
+      if(t) parts.push(t);
+    });
+    var text = parts.join('\n\n');
+    if(!text) return;
+    copyPlain(text, function(ok){ showCopyToast(ok ? 'An kwafi dukkan rubutun hukunci' : 'Kwafi bai yiwu ba'); });
   });
 
   /* ---------- Glyph rendering ---------- */
@@ -2011,7 +2069,8 @@
     state.zinaGender = null;
     state.yakiA = ''; state.yakiB = ''; state.yakiSide = null;
     state.yanayiChoice = null;
-    state.kishiyaCount = null;
+    state.kishiyaCount = null; state.bashiChoice = null; state.bashiNames = {karba:'', biya:''};
+    state.ryName = ''; state.ryGender = null; state.aureSaurayi = ''; state.aureBudurwa = ''; state.subj = {}; state.kishiyaNames = ['','',''];
     state.shekaruWho = null;
     state.sataChoice = null;
     state.kambunChoice = null;
@@ -2146,7 +2205,8 @@
       state.zinaGender = null;
       state.yakiA = ''; state.yakiB = ''; state.yakiSide = null;
     state.yanayiChoice = null;
-      state.kishiyaCount = null;
+      state.kishiyaCount = null; state.bashiChoice = null; state.bashiNames = {karba:'', biya:''};
+      state.ryName = ''; state.ryGender = null; state.aureSaurayi = ''; state.aureBudurwa = ''; state.subj = {}; state.kishiyaNames = ['','',''];
       state.shekaruWho = null;
       state.sataChoice = null;
       state.kambunChoice = null;
@@ -2203,6 +2263,593 @@
         renderShieldChart();
       });
     });
+  }
+
+  // ======== SUNA + JINSI (2026-11-24) ========
+  // Every category listed below asks for the name (and gender / item / place where needed) of whoever or
+  // whatever is being investigated. No hukunci shows until the required fields are filled, and the typed
+  // name is written into the reading (namiji: yana/dashi/akansa..., mace: tana/da ita/akanta...).
+  var SUBJ_CFG = {
+    'rashin-lafiya':{k:'person'}, 'lfyr-jiki-ruhaniyya':{k:'person'}, 'disashewar-taurari':{k:'person', poss:true},
+    'sihiri-jifa':{k:'person'}, 'abota':{k:'person'}, 'gsky-da-amanar-mutum':{k:'person'}, 'zargi':{k:'person'},
+    'karfin-jalabi-da-dafai':{k:'person'}, 'mace-mazinaciya':{k:'person', own:'zinaGender'}, 'lokacin-mutuwa':{k:'person'},
+    'mafarki':{k:'person', dream:true}, 'rashin-haihuwa':{k:'person'}, 'me-zan-karanta':{k:'person'},
+    'shekarun-rayuwa':{k:'person'}, 'tattalin-arziki':{k:'person', id:'tattalin'}, 'wanda-a-kama-kulle-shi':{k:'person'},
+    'komen-aiki':{k:'person'},
+    'juna-biyu':{k:'woman'}, 'haihuwa':{k:'woman'},
+    'soyayya':{k:'love2'},
+    'darajar-abu':{k:'item', label:'Sunan abin'}, 'inda-abin-nema-yake':{k:'item', label:'Sunan abin da ake nema'},
+    'idan-wani-abu-ya-bata':{k:'item', label:'Sunan abin da ya bata'}, 'abinda-ke-karkashin-kasa':{k:'item', label:'Sunan abin da aka zo nema'},
+    'alkawari':{k:'promiser'}, 'sayen-fili-gida':{k:'plot'}, 'kaura-hijira':{k:'place'},
+    'kambun-baka-ido':{k:'person'}, 'sanaa-aiki':{k:'person'}, 'rayuwa-mutuwa':{k:'person'},
+    'komen-aure':{k:'x', need:'sunan matar', fields:[{key:'name', label:'Sunan matar da ake bincike akanta'}],
+      line:function(s){ return 'Wannan binciken komen aure ne akan ' + subjCapName(s.name) + ' da mijinta.'; },
+      xtext:function(v, s){
+        var N = subjCapName(s.name);
+        v = v.replace(/wannan komen aure(n)?/gi, function(m){ return subjCapLike(m, 'komen auren ' + N); });
+        v = v.replace(/wannan auren/gi, function(m){ return subjCapLike(m, 'auren ' + N); });
+        v = v.replace(/(?:a )?tsakanin ?ku\b/gi, function(m){ return m.replace(/tsakanin ?ku/i, 'tsakanin ' + N + ' da mijinta'); });
+        v = v.replace(/\bakanku\b/gi, 'akan ' + N + ' da mijinta');
+        v = v.replace(/wannan (?:matar|macen|mata|mace)\b/gi, function(m){ return subjCapLike(m, N); });
+        return v;
+      }},
+    'neman-aiki':{k:'x', need:'sunan aikin', fields:[{key:'name', label:'Sunan aikin'}],
+      line:function(s){ return 'Wannan binciken neman aiki ne: ' + subjCapName(s.name) + '.'; },
+      xtext:function(v, s){
+        var N = subjCapName(s.name);
+        return v.replace(/wannan aikin?\b/gi, function(m){ return subjCapLike(m, 'aikin ' + N); });
+      }},
+    'neman-mulki':{k:'x', need:'sunan dan takara da sunan kujerar', fields:[{key:'name', label:'Sunan dan takara (candidate)'}, {key:'name2', label:'Sunan kujerar/matsayin (position)'}],
+      line:function(s){ return 'Wannan binciken akan ' + subjCapName(s.name) + ' ne, yana neman kujerar ' + subjCapName(s.name2) + '.'; },
+      xtext:function(v, s){
+        var C = subjCapName(s.name), P = subjCapName(s.name2);
+        v = v.replace(/wannan dan takarar\b|\bdan takarar\b/gi, function(m){ return subjCapLike(m, C); });
+        v = v.replace(/\bshi kuma\b/gi, function(m){ return subjCapLike(m, C + ' kuma'); });
+        v = v.replace(/wannan kujerar?\b/gi, function(m){ return subjCapLike(m, 'kujerar ' + P); });
+        v = v.replace(/wannan matsayin?\b/gi, function(m){ return subjCapLike(m, 'matsayin ' + P); });
+        return v;
+      }},
+    'sata':{k:'x', need:'sunan abin da aka sace', fields:[{key:'name', label:'Sunan abin da aka sace'}],
+      line:function(s){ return 'Wannan binciken sata ne akan ' + subjCapName(s.name) + '.'; },
+      xtext:function(v, s){
+        var N = subjCapName(s.name);
+        v = v.replace(/wannan kayan\b/gi, function(m){ return subjCapLike(m, N); });
+        v = v.replace(/\bda kayan\b/gi, 'da ' + N);
+        v = v.replace(/(za'aga) kayan( ko)/gi, function(m, a, b){ return a + ' ' + N + b; });
+        return v;
+      }},
+    'sharia':{k:'x', need:'sunan wanda yakai kara da sunan wanda ake karar sa', fields:[{key:'name', label:'Sunan wanda yakai kara (dali\u2019i)'}, {key:'name2', label:'Sunan wanda ake karar sa (gidan 7 na dali\u2019i)'}],
+      line:function(s){ return 'Wannan shari\u2019ar tsakanin ' + subjCapName(s.name) + ' (mai kara) da ' + subjCapName(s.name2) + ' (wanda ake kara) ce.'; },
+      xtext:function(v, s){
+        var A = subjCapName(s.name), B = subjCapName(s.name2);
+        v = v.replace(/Dali[\u2019']i shine wanda yakai kara/gi, function(m){ return A + ' shine wanda yakai k\u200bara'; });
+        v = v.replace(/Tauraron gidan 7 din dali[\u2019']i shine wanda ake karar sa/gi, function(m){ return B + ' shine wanda ake k\u200barar sa'; });
+        v = v.replace(/wanda yakai kara(?:r sa)?\b/gi, function(m){ return subjCapLike(m, A); });
+        v = v.replace(/wanda ake karar sa\b/gi, function(m){ return subjCapLike(m, B); });
+        v = v.replace(/\bme kara\b/gi, function(m){ return subjCapLike(m, A); });
+        return v.replace(/\u200b/g, '');
+      }},
+    'tafiya':{k:'x', need:'sunan garin da za\u2019a je', fields:[{key:'name', label:'Sunan garin da za\u2019a je'}],
+      line:function(s){ return 'Wannan binciken tafiya ne zuwa ' + subjCapName(s.name) + '.'; },
+      xtext:function(v, s){
+        var P = subjCapName(s.name);
+        v = v.replace(/\{P\}/g, P);
+        v = v.replace(/wannan tafiyar?\b/gi, function(m){ return subjCapLike(m, 'tafiyar zuwa ' + P); });
+        return v;
+      }},
+    'samun-alheri-a-wata-harka':{k:'x', need:'sunan harkar', fields:[{key:'name', label:'Sunan harkar'}],
+      line:function(s){ return 'Wannan binciken samun alheri ne a harkar ' + subjCapName(s.name) + '.'; },
+      xtext:function(v, s){
+        var N = subjCapName(s.name);
+        v = v.replace(/wannan harkar ko kasuwancin/gi, function(m){ return subjCapLike(m, 'harkar ' + N); });
+        v = v.replace(/wannan harkar?\b/gi, function(m){ return subjCapLike(m, 'harkar ' + N); });
+        v = v.replace(/\b(harkar|harka) ko kasuwanci(n)?\b/gi, function(m, a){ return a; });
+        v = v.replace(/\bkasuwanci(n)?\b/gi, function(m){ return subjCapLike(m, 'harkar'); });
+        return v;
+      }},
+    'tafiyar-addua':{k:'person', extra:[{key:'extra', label:'Irin addu\u2019a/laqanin da ake yi'}],
+      xtext:function(v, o){
+        v = v.replace(/\baddu?['\u2019]?a(r)? na tafiya\b/gi, function(m){ return subjCapLike(m, 'adduar \u0002 ta \u0001 na tafiya'); });
+        v = v.replace(/\baddu['\u2019]?ar\b/gi, function(m){ return subjCapLike(m, 'adduar \u0002 ta \u0001'); });
+        return v;
+      }},
+    'zuba-kudi-a-wata-harka':{k:'person', extra:[{key:'extra', label:'Sunan kasuwar/harkar da za\u2019ayi'}],
+      xtext:function(v, o){
+        v = v.replace(/wannan (harkar|harka|kasuwancin|kasuwanci|kasuwar)\b/gi, function(m, w){ return subjCapLike(m, w + ' \u0002'); });
+        v = v.replace(/\bkar ayi\b/gi, function(m){ return subjCapLike(m, 'kar \u0001 yayi'); });
+        v = v.replace(/\bka zuba\b/gi, '\u0001 ya zuba');
+        v = v.replace(/\bzaka(?=[a-z])/gi, 'zai');
+        v = v.replace(/\bzaka\b/gi, 'zai');
+        v = v.replace(/\bkakeyi\b/gi, 'yakeyi');
+        return v;
+      }}
+  };
+  var SUBJ_TATTALIN_STRIP = function(v){
+    v = v.replace(/,?\s*ko company din ta durkushe bata da economic,?\s*ko garin ko kasar/gi, '');
+    v = v.replace(/,?\s*ko company din,?\s*ko wata ma'aikata ko jiha ko gari ko kasa/gi, '');
+    v = v.replace(/,?\s*ko (?:company din|wata ma'aikata|jiha|garin|gari|kasar|kasa)(?:\s*(?:ko|,)\s*(?:company din|wata ma'aikata|jiha|garin|gari|kasar|kasa))*/gi, '');
+    return v;
+  };
+  // ======== GYARE-GYARE 2026-11-25: sunan da aka rubuta a cikin kowane hukunci ========
+  var SUBJ_FIN = '\u0003'; // sentence already finished by a category rule: skip generic name/gender rewriting
+  function subjSentences(t){ return t.match(/[^.!?]*[.!?]+\s*|[^.!?]+$/g) || [t]; }
+  function subjLow(s){ return s.charAt(0).toLowerCase() + s.slice(1); }
+  function subjHeadOf(par){
+    if(!par || !par.closest) return '';
+    if(par.classList && par.classList.contains('eyebrow')) return par.textContent || '';
+    var ri = par.closest('.reading-item') || par;
+    var p = ri.previousElementSibling, guard = 0;
+    while(p && guard++ < 60){
+      if(p.classList && p.classList.contains('eyebrow')) return p.textContent || '';
+      p = p.previousElementSibling;
+    }
+    return '';
+  }
+  // Put the typed name in place of the FIRST pronoun of a sentence that has no name yet (masculine base text).
+  function subjNameify(s){
+    var N = '\u0001';
+    if(s.indexOf(N) !== -1) return s;
+    var best = null;
+    function consider(rx, make, skip){
+      rx.lastIndex = 0;
+      var m;
+      while((m = rx.exec(s))){
+        if(skip && skip(m)){ if(m[0].length === 0) rx.lastIndex++; continue; }
+        if(!best || m.index < best.i){ best = {i:m.index, len:m[0].length, out:make(m)}; }
+        break;
+      }
+    }
+    consider(/^(\s*)(Zai\w*|Bazai\w*|Yana\w*|Baya\w*|Bai|Ya(?!['\u2019])|Yayi\w*|Yaje|Yaci|Yasha)\b/, function(m){ return m[1] + N + ' ' + subjLow(m[2]); });
+    consider(/\b([A-Za-z\u2019']{2,}[nr])\s?sa\b/g, function(m){ return m[1] + ' ' + N; }, function(m){ return /yin$/i.test(m[1]); });
+    consider(/\b(?:masa|mashi)\b/gi, function(m){ return 'ma ' + N; });
+    consider(/\b(wanda|wadanda|abinda|abin da|inda|da)\s+(yake|yakeyi|yakan|ya|zai|zaiyi)\b/g, function(m){ return m[1] + ' ' + N + ' ' + m[2]; });
+    consider(/\b(kai|kama|riske|ritsa|tsire|harbe|kashe|sanya|raba|cutar|hana|bar|taya)\s?shi\b/g, function(m){ return m[1] + ' ' + N; });
+    consider(/\b(sai|ko|da) mutum\b/g, function(m){ return m[1] + ' ' + N; });
+    consider(/\bdashi\b/g, function(m){ return 'da ' + N; });
+    consider(/\b(sai|kuma|domin|dan)\s+(ya|zai|yana)\b/g, function(m){ return m[1] + ' ' + N + ' ' + m[2]; });
+    if(!best) return s;
+    return s.slice(0, best.i) + best.out + s.slice(best.i + best.len);
+  }
+  // KARFIN JALABI DA DAFA'I: second person (ka) -> the typed name
+  function subjJalabiX(t, o){
+    var N = '\u0001';
+    var R = [
+      [/Karfin jalabin ?ka\b/gi, 'Karfin jalabin ' + N], [/\bJalabin ?ka\b/g, 'Jalabin ' + N],
+      [/Karfin dafa['\u2019]in ?ka\b/gi, "Karfin dafa'in " + N], [/\bdafa['\u2019]in ?ka\b/gi, "dafa'in " + N],
+      [/\byayi karanci\b/g, 'y\u200bayi karanci'], [/\byana tsaka tsaki\b/g, 'y\u200bana tsaka tsaki'],
+      [/\byayi kasa\b/g, 'y\u200bayi kasa'], [/\bya kara karfi\b/g, 'y\u200ba kara karfi'],
+      [/\bkayi gaggawar tashi tsaye ka nemi\b/g, 'yayi gaggawar tashi tsaye ya nemi'],
+      [/\blallai kana cikin matsala\b/g, 'lallai ' + N + ' yana cikin matsala'],
+      [/\bzakasha\b/g, 'zaisha'], [/\bsai ka tashi tsaye\b/g, 'sai ' + N + ' ya tashi tsaye'],
+      [/\bduk da haka ka kara himma\b/g, 'duk da haka ' + N + ' ya kara himma'],
+      [/\blallai kana da\b/g, 'lallai ' + N + ' yana da'], [/\bbaka da matsala\b/g, 'baida matsala'],
+      [/\bkar ka zauna haka, kaci gaba\b/g, 'kar ' + N + ' ya zauna haka, yaci gaba'],
+      [/\bsu cimmaka\b/g, 'su cimma ' + N], [/\bkayar dakai\b/g, 'kayar da ' + N],
+      [/\blallai ka mike tsaye\b/g, 'lallai ' + N + ' ya mike tsaye'], [/\bkaci gaba dayi\b/g, 'yaci gaba dayi'],
+      [/\bkar kayi sake\b/g, 'kar yayi sake'],
+      [/Kwata-kwata baka da dafa['\u2019]i/g, 'Kwata-kwata ' + N + ' baida dafa\u2019i'],
+      [/\bkayi maza ka tashi tsaye ka nemi dafa['\u2019]i\b/g, 'yayi maza ya tashi tsaye ya nemi dafa\u2019i'],
+      [/\brayuwar ka na cikin\b/g, 'rayuwar sa na cikin']
+    ];
+    R.forEach(function(r){ t = t.replace(r[0], r[1]); });
+    return t;
+  }
+  // MAFARKI
+  function subjMafarkiX(t, o){
+    var N = '\u0001';
+    if(/^\s*Wannan mafarkin (baida|yana da)/i.test(t)){
+      return SUBJ_FIN + t.replace(/^(\s*)Wannan mafarkin baida/i, '$1Wannan mafarkin na ' + N + ' ba\u200bida')
+                         .replace(/^(\s*)Wannan mafarkin yana da/i, '$1Wannan mafarkin na ' + N + ' y\u200bana da');
+    }
+    if(/Fassarar Mafarki/i.test(o.head || '') && !o.isHead && !/^\s*Wannan/.test(t)){
+      var core = t.replace(/^\s*(Wanda yayi mafarkin|Mutum)\s+/i, '');
+      return 'Wannan mafarkin na ' + N + ' y\u200bana nufin ' + subjLow(core.trim());
+    }
+    return t;
+  }
+  // RASHIN LAFIYA
+  function subjRLX(t, o){
+    var N = '\u0001', g = function(m, f){ return o.fem ? f : m; };
+    var head = o.head || '';
+    if(!o.isHead && /Me Ke Damun/i.test(head)){
+      var items = subjSentences(t).map(function(s){ return s.trim().replace(/[.!?]+$/, ''); }).filter(Boolean);
+      if(items.length) return SUBJ_FIN + items.map(function(s, i){ return i ? subjLow(s) : s; }).join(', ') + ' sune suke damun ' + N + '.';
+    }
+    return subjSentences(t).map(function(s){
+      var sp = (s.match(/\s*$/) || [''])[0];
+      var v = s.trim();
+      var fin = true;
+      if(/^Wannan jifa|^Kuma wannan jifa|^Amma wannan jifa|^Kuma jifan|^Amma jifan/i.test(v)) return s;
+      var m;
+      if(/^Wannan cutar sababin ?ta daga /i.test(v)) v = v.replace(/^Wannan cutar sababin ?ta daga /i, 'Sababin cutar ' + N + ' daga ');
+      else if(/^Wannan cutar sababinta daga /i.test(v)) v = v.replace(/^Wannan cutar sababinta daga /i, 'Sababin cutar ' + N + ' daga ');
+      else if(/^Wannan cutar (tayi|ta danyi) karfin da sai ansha magani/i.test(v))
+        v = v.replace(/^Wannan cutar (tayi|ta danyi) karfin da sai ansha magani/i, function(mm, a){ return 'Cutar ' + N + ' ' + a + ' karfin da sai ' + N + ' ' + g('yasha', 'tasha') + ' magani'; });
+      else if(/^Wannan cutar batayi karfi ajikinsa ba, bai wuce yasha magani/i.test(v))
+        v = v.replace(/^Wannan cutar batayi karfi ajikinsa ba, bai wuce yasha magani/i, 'Cutar ' + N + ' batayi karfi a ' + g('jikinsa', 'jikinta') + ' ba, ' + N + ' ' + g('bai wuce yasha', 'bata wuce tasha') + ' magani');
+      else if(/^Wannan maganin da ake sha /i.test(v)) v = v.replace(/^Wannan maganin da ake sha /i, 'Wannan maganin da ' + N + ' ' + g('yake', 'take') + ' sha ');
+      else if(/^A chanja magani domin/i.test(v)) v = v.replace(/^A chanja magani domin/i, 'A chanja maganin da ' + N + ' ' + g('yake', 'take') + ' sha domin');
+      else if(/^Daga wannan kwanciyar (zai warke|bazai warke ba)/i.test(v))
+        v = v.replace(/^Daga wannan kwanciyar (zai warke|bazai warke ba)/i, function(mm, a){
+          var b = /^zai/i.test(a) ? g('zai warke', 'zata warke') : g('bazai warke ba', 'bazata warke ba');
+          return 'Daga wannan kwanciyar ' + N + ' ' + b; });
+      else if(/^Daga wannan kwanciyar babu tabbacin zai tashi/i.test(v))
+        v = v.replace(/^Daga wannan kwanciyar babu tabbacin zai tashi/i, 'Daga wannan kwanciyar babu tabbacin ' + N + ' ' + g('zai tashi', 'zata tashi'));
+      else if(/^Wannan likitan\/me bada maganin /i.test(v))
+        v = v.replace(/akan cutar wannan bawan Allah/i, 'akan cutar ' + N).replace(/aikin maganin wannan bawan Allah/i, 'aikin maganin ' + N).replace(/akan wannan lalurar/i, 'akan lalurar ' + N);
+      else if(/^Wannan asibitin\/gidan maganin /i.test(v))
+        v = v.replace(/da (jinyar )?(wannan marar lafiyar|mare lafiyar|wannan bawan Allah)/i, 'da ' + N);
+      else if(/^Namiji ne zaiyi masa magani/i.test(v))
+        v = v.replace(/^Namiji ne zaiyi masa magani/i, 'Namiji ne zaiyi ma ' + N + ' magani').replace(/sannan zaiga/i, 'sannan ' + N + ' ' + g('zaiga', 'zataga'));
+      else if(/^Mace ce ya kamata tayi masa magani/i.test(v))
+        v = v.replace(/^Mace ce ya kamata tayi masa magani/i, 'Mace ce ya kamata tayi ma ' + N + ' magani').replace(/sannan zaiga/i, 'sannan ' + N + ' ' + g('zaiga', 'zataga'));
+      else if(/^A sauran rayuwar sa/i.test(v) || /^A sauran rayuwar sa/i.test(v)) fin = false;
+      else fin = false;
+      return (fin ? SUBJ_FIN : '') + v + sp;
+    }).join('');
+  }
+  // ZARGI
+  function subjZargiX(t, o){
+    var N = '\u0001', g = function(m, f){ return o.fem ? f : m; };
+    return subjSentences(t).map(function(s){
+      var sp = (s.match(/\s*$/) || [''])[0], v = s.trim();
+      if(/^Wanda kuke zargin nan bashi bane yayi/i.test(v))
+        return SUBJ_FIN + N + ' da kuke zargi ' + g('bashi bane yayi abinda kuke zargin akai, amma dai shima yanayi, sai dai kawai wannan karon bashi ne yayi ba.', 'ba ita bace tayi abinda kuke zargin akai, amma dai itama yanayi, sai dai kawai wannan karon ba ita bace tayi ba.') + sp;
+      if(/^Wanda kuke zargi bashi bane, baida hannu/i.test(v))
+        return SUBJ_FIN + N + ' da kuke zargi ' + g("bashi bane, baida hannu acikin abinda kuke zargin sa dashi, koda ya taba yi a baya to wannan karon ba shi bane.", "ba ita bace, bata da hannu acikin abinda kuke zarginta dashi, koda ta taba yi a baya to wannan karon ba ita bace.") + sp;
+      if(/^Lallai wanda kuke zargin nan akwai kamshin gsky/i.test(v))
+        return SUBJ_FIN + 'Lallai ' + N + ' da kuke zargi akwai kamshin gsky, ' + g('kodai shine ya aikata ko yana da hannu wajen aikata abinda kuke zargin sa dashi.', 'kodai ita ce ta aikata ko tana da hannu wajen aikata abinda kuke zarginta dashi.') + sp;
+      return s;
+    }).join('');
+  }
+  // TATTALIN ARZIKI: mace takan zama "ce"
+  function subjTattalinX(t, o){
+    if(o.fem){
+      t = t.replace(/\btalaka ne\b/g, 'talaka ce').replace(/\bme kudi ne\b/g, 'me kudi ce').replace(/\bme rufin asiri ne\b/g, 'me rufin asiri ce');
+    }
+    return t;
+  }
+  // WANDA YABAR GIDA KO YA BATA
+  function subjRMX(t, o){
+    var N = '\u0001';
+    if(o.isHead){
+      return SUBJ_FIN + t.replace(/^\s*WANDA YABAR GIDA KO YA BATA YANA RAYE KO YA MUTU\?/i, N + ' DA YABAR GIDA KO ' + (o.fem ? 'TA BATA TANA RAYE KO TA MUTU?' : 'YA BATA YANA RAYE KO YA MUTU?'));
+    }
+    t = t.replace(/^(\s*)Wannan bawan Allah da yabar gida ko ya bata tsawon lokaci insha Allahu yana raye amma yana cikin mawuyacin hali\./i, '$1' + N + ' yana raye amma yana cikin mawuyacin hali insha Allahu.');
+    t = t.replace(/^(\s*)Wannan bawan Allah da yabar gida ko ya bata tsawon lokaci insha Allahu yana raye bai mutu ba\./i, '$1' + N + ' yana raye bai mutu ba insha Allahu.');
+    t = t.replace(/^(\s*)Ba['\u2019]a samu tabbataccen alamar rayuwa ko mutuwa a wannan kasar ba, sai a taya shi/i, '$1' + "Ba'a samu tabbacin " + N + ' yana raye ba dan haka sai a taya shi');
+    return t;
+  }
+  // TAFIYAR ADDU'A
+  function subjAdduaX(t, o){
+    var N = '\u0001', E = '\u0002', g = function(m, f){ return o.fem ? f : m; };
+    var named = false;
+    return subjSentences(t).map(function(s){
+      var sp = (s.match(/\s*$/) || [''])[0], v = s.trim();
+      if(/^Wannan jifa/i.test(v)) return s;
+      v = v.replace(/\baddu?['\u2019]?a(?:r)?\s+(?:yana|na) tafiya\b/gi, function(m){ return (m.charAt(0) === m.charAt(0).toUpperCase() ? '\u0005' : '\u0004') + ' na tafiya'; });
+      v = v.replace(/\baddu?['\u2019]?a(?:r)?\b/gi, function(m){ return m.charAt(0) === m.charAt(0).toUpperCase() ? '\u0005' : '\u0004'; });
+      v = v.replace(/\bda kake dashi\b/g, 'da ' + N + ' ' + g('yake', 'take') + ' dashi');
+      var first = true;
+      v = v.replace(/\bbaka cika\b/g, function(){ var r = (first ? N + ' ' : '') + g('bai cika', 'bata cika'); first = false; return r; });
+      v = v.replace(/\bda ka dauka\b/g, 'da ' + g('ya', 'ta') + ' dauka');
+      v = v.replace(/\batare dakai\b/g, 'atare da ' + N);
+      v = v.replace(/\u0004/g, 'adduar ' + E + ' ta ' + N).replace(/\u0005/g, 'Adduar ' + E + ' ta ' + N);
+      return SUBJ_FIN + v + sp;
+    }).join('');
+  }
+  SUBJ_CFG['karfin-jalabi-da-dafai'].xtext = subjJalabiX;
+  SUBJ_CFG['mafarki'].xtext = subjMafarkiX;
+  SUBJ_CFG['rashin-lafiya'].xtext = subjRLX;
+  SUBJ_CFG['zargi'].xtext = subjZargiX;
+  SUBJ_CFG['tattalin-arziki'].xtext = subjTattalinX;
+  SUBJ_CFG['rayuwa-mutuwa'].xtext = subjRMX;
+  SUBJ_CFG['tafiyar-addua'].xtext = subjAdduaX;
+  ['lokacin-mutuwa', 'sihiri-jifa', 'mafarki', 'komen-aiki'].forEach(function(k){ SUBJ_CFG[k].nameify = true; });
+
+  function subjCapName(n){
+    n = (n || '').trim();
+    return n ? n.charAt(0).toUpperCase() + n.slice(1) : n;
+  }
+  function subjGet(cat){
+    if(!state.subj) state.subj = {};
+    if(!state.subj[cat]) state.subj[cat] = {name:'', name2:'', extra:'', gender:null, from:'', to:'', plot:null};
+    return state.subj[cat];
+  }
+  function subjCapLike(src, out){
+    return (src.charAt(0) !== src.charAt(0).toLowerCase()) ? out.charAt(0).toUpperCase() + out.slice(1) : out;
+  }
+  // 1) pairs written as "sa/ta" etc. -> pick by gender
+  function subjSlash(t, fem){
+    t = t.replace(/\(\s*Zai\s*\/\s*Zata\s*\)/gi, fem ? 'zata' : 'zai');
+    t = t.replace(/\bzai\/zata\b/gi, fem ? 'zata' : 'zai');
+    t = t.replace(/\byana\/tana\b/gi, fem ? 'tana' : 'yana');
+    t = t.replace(/\bshi\/ita\b/gi, fem ? 'ita' : 'shi');
+    t = t.replace(/([nr])\s+sa\/ta\b/g, function(m, c){ return fem ? c + 'ta' : c + ' sa'; });
+    t = t.replace(/\bsa\/ta\b/g, fem ? 'ta' : 'sa');
+    return t;
+  }
+  // 2) masculine -> feminine (used only when the subject is mace)
+  var SUBJ_FEM_MAP = {yana:'tana', yake:'take', yakan:'takan', yayi:'tayi', yazo:'tazo', yaje:'taje', yafi:'tafi', yaga:'taga',
+    yaci:'taci', yasha:'tasha', yaji:'taji', yaso:'taso', yasan:'tasan', zai:'zata', zaiyi:'zatayi', bazai:'bazata', bai:'bata',
+    baida:'bata da', nasa:'nata', tasa:'tata', nashi:'nata', dashi:'da ita', akansa:'akanta', akanshi:'akanta', kansa:'kanta',
+    kanshi:'kanta', masa:'mata', mashi:'mata', mar:'mata', gareshi:'gareta', agareshi:'agareta', garesa:'gareta', shima:'itama',
+    yazama:'tazama', yakai:'takai', yakara:'takara', kamashi:'kamata', kaishi:'kaita', rabashi:'rabata'};
+  function subjFem(t){
+    // phrases that change meaning for a woman (husband instead of wife, etc.)
+    t = t.replace(/budurwa ko matar ?sa/gi, 'saurayi ko mijinta');
+    t = t.replace(/masoyiyar ?sa ko matar ?sa/gi, 'masoyinta ko mijinta');
+    t = t.replace(/\bmatar auren ?sa\b/gi, 'mijin aurenta');
+    t = t.replace(/matar da ya aura ko zai aura/gi, 'mijin da ta aura ko zata aura');
+    t = t.replace(/\bauri matar\b/gi, 'auri mijin');
+    t = t.replace(/sunan ?sa mijin mace daya/gi, 'sunanta matar miji daya');
+    t = t.replace(/\bmatar\s+(wannan mutum(?:in)?|\u0001)\s+zata\b/gi, function(m, x){ return subjCapLike(m, 'mijin ') + x + ' zai'; });
+    t = t.replace(/\bmatar\s+(wannan mutum(?:in)?|\u0001)/gi, function(m, x){ return subjCapLike(m, 'mijin ') + x; });
+    t = t.replace(/\bmatar ?sa\b/gi, 'mijinta');
+    t = t.replace(/\bmasoyiyar ?sa\b/gi, 'masoyinta');
+    t = t.replace(/mutumin kirki bane/gi, 'macen kirki bace');
+    t = t.replace(/\bmutum ne\b/gi, function(m){ return subjCapLike(m, 'mace ce'); });
+    t = t.replace(/\bmutumin\b/gi, function(m){ return subjCapLike(m, 'macen'); });
+    // possessives written apart: "jikin sa" -> "jikinta" (only after a noun of 4+ letters ending in n/r)
+    t = t.replace(/(\w{3}[nr])\s+(sa)\b/gi, function(m, a, b){ return a + (b === 'SA' ? 'TA' : 'ta'); });
+    // word by word
+    t = t.replace(/[A-Za-z\u2019']+/g, function(w, off, str){
+      var lw = w.toLowerCase();
+      var before = str.slice(0, off);
+      var pm = before.match(/([A-Za-z\u2019']+)[^A-Za-z\u2019']*$/);
+      var prev = pm ? pm[1].toLowerCase() : '';
+      var after = str.slice(off + w.length);
+      var nm = after.match(/^[^A-Za-z\u2019']*([A-Za-z\u2019']+)/);
+      var next = nm ? nm[1].toLowerCase() : '';
+      var out = null;
+      if(lw === 'ya'){
+        if(['allah','ubangiji','sihirin','sihiri','maganin','magani','jinnu','shine'].indexOf(prev) === -1) out = 'ta';
+      } else if(lw === 'shi'){
+        if(['ne','ce','yasa','dai'].indexOf(next) === -1){
+          out = (['hana','kashe','bar','kama','kai','jarabce','kare','taimaka','tsare','ga','ba','harbe','tsire','jefe','riske','ritsa','sanya','rusa','rasa','cutar','taya','raba'].indexOf(prev) !== -1) ? 'ta' : 'ita';
+        }
+      } else if(lw === 'baya'){
+        if(['a','ciwon','na','bayan'].indexOf(prev) === -1) out = 'bata';
+      } else if(SUBJ_FEM_MAP.hasOwnProperty(lw)){
+        out = SUBJ_FEM_MAP[lw];
+      } else if(/^bazai.+/.test(lw)){
+        out = 'bazata' + lw.slice(5);
+      } else if(/^zai.{2,}/.test(lw)){
+        out = 'zata' + lw.slice(3);
+      } else if(w.length >= 5 && /(n|r)sa$/.test(lw)){
+        out = w.slice(0, -2) + 'ta';
+      }
+      return out ? subjCapLike(w, out) : w;
+    });
+    return t;
+  }
+  // 3) put the typed name in place of the generic wording
+  function subjNameSubst(t, kind, name, cfg){
+    var NM = '\u0001';
+    var keep = function(rx){ t = t.replace(rx, function(m){ return subjCapLike(m, NM); }); };
+    if(kind === 'person' || kind === 'woman'){
+      keep(/wannan (?:macen|namijin) da (?:ake|akayi|akeyin|akeyi) (?:yin )?binciken (?:akanta|akansa)/gi);
+      keep(/wannan bawan allah/gi);
+      keep(/wannan (?:mutumin|mutum|macen|matar|mace|mata|namijin|namiji)(?: nan)?(?![A-Za-z])/gi);
+      keep(/mutumin nan/gi);
+      keep(/(?:jinyar )?wannan (?:marar|mara) lafiyar?/gi);
+      keep(/jinyar mare lafiyar/gi);
+      keep(/wanda (?:akayi ?ma|akayi|ake|akeyi|akeyin|ake yi ?ma|ake yima) (?:binciken|bincike)(?: nan)?(?: akansa| akanta)?/gi);
+      keep(/\bme juna biyun\b/gi);
+      keep(/\bmai juna biyun\b/gi);
+      if(cfg && cfg.dream){
+        keep(/wanda yayi mafarkin/gi);
+        t = t.replace(/(^|[.!?;]\s*)Mutum(?=\s)/g, '$1' + NM);
+      }
+      if(cfg && cfg.poss){
+        t = t.replace(/\bka\/ki\b/gi, NM);
+        t = t.replace(/\bma da lamuran/gi, 'ma da lamuran');
+      }
+      if(kind === 'woman'){
+        t = t.replace(/\bwannan juna biyun\b/gi, function(m){ return subjCapLike(m, 'juna biyun ') + NM; });
+      }
+    } else if(kind === 'item'){
+      t = t.replace(/(?:wannan )?(?:abin ?da|abinda)\s+(aka ?zo|akazo|ya bata)/gi, function(m, v){ return subjCapLike(m, NM + ' din da ' + v); });
+      t = t.replace(/\bwannan (?:abinda|abin|abun|abu|kayan)\b/gi, function(m){ return subjCapLike(m, NM); });
+      t = t.replace(/\bdarajar abin\b/gi, function(m){ return subjCapLike(m, 'darajar ' + NM); });
+    } else if(kind === 'promiser'){
+      keep(/wanda yayi alkawarin/gi);
+      t = t.replace(/\bwannan alkawarin\b/gi, function(m){ return subjCapLike(m, 'alkawarin ') + NM; });
+    }
+    return t;
+  }
+  // SOYAYYA: two names + who brought the investigation (state.soyayyaGender: namiji = the man brought it, mace = the woman)
+  function soyayyaNames(v, par, s){
+    var M = subjCapName(s.name), W = subjCapName(s.name2);
+    var womanAsked = (state.soyayyaGender === 'mace');
+    var asker = womanAsked ? W : M, other = womanAsked ? M : W;
+    if(par && par.classList && par.classList.contains('gender-chip')){
+      return par.getAttribute('data-gender') === 'namiji' ? M : W;
+    }
+    v = v.replace(/Miye jinsin me zuba kasar ko wanda za[\u2019']a zubawa kasar\?/g, 'Waye ya kawo binciken?');
+    v = v.replace(/^Son Namiji \(House 1 \+ House 5\)/i, 'Son ' + M).replace(/^Son Mace \(House 3 \+ House 11\)/i, 'Son ' + W);
+    if(!state.soyayyaGender) return v;
+    var swA = womanAsked, A_ = asker, O_ = other;
+    if(!womanAsked) v = v.replace(/Yana sonki amma ba sosai ba, baiyi irin (?:matukar )?damuwa dake(?: din nan)? ba dan haka son da yake miki sama sama ne\./g, W + ' tana son ' + M + ' amma ba sosai ba, bata yi irin damuwa da ' + M + ' din nan ba dan haka son da take yi wa ' + M + ' sama sama ne.');
+    v = v.replace(/\bson(?:ka|ki)\s*\/\s*(?:ka|ki)\b/gi, 'son ' + A_);
+    v = v.replace(/\babin hannun ka\b/gi, 'abin hannun ' + A_).replace(/\bake sonka\b/gi, 'ake son ' + A_);
+    v = v.replace(/\branar da ka zamo babu ko ka gaza yin hidimar da ake tattago maka shikenan sai a rabu da kai\b/gi, 'ranar da ' + A_ + ' ' + (swA ? 'ta' : 'ya') + ' zamo babu ko ' + (swA ? 'ta' : 'ya') + ' gaza yin hidimar da ake tattago wa ' + A_ + ' shikenan sai a rabu da ' + A_);
+    v = v.replace(/Dan farin jininka ko daukakar ka kamar ace kai ma['\u2019]aikaci ne, ko dan siyasa etc shi yasa ake son ka\./g, 'Dan farin jinin ' + A_ + ' ko daukakar ' + A_ + ' kamar ace ' + A_ + ' ma\u2019aikaci' + (swA ? 'ya ce' : ' ne') + ', ko dan siyasa etc shi yasa ake son ' + A_ + '.');
+    v = v.replace(/Dan siffar ka ne ake son [^,]+, kila Allah yayi ka kyakkyawan mutum kyakkyawar mace\./g, 'Dan siffar ' + A_ + ' ne yasa ake son ' + (swA ? 'ta' : 'sa') + ', kila Allah yayi ' + (swA ? 'ta kyakkyawar mace.' : 'shi kyakkyawan mutum.'));
+    v = v.replace(/Dan kyautatawar mutum da dabi['\u2019]u masu kyau da yake dasu ake son sa\./g, 'Dan kyautatawar ' + A_ + ' da dabi\u2019u masu kyau da ' + (swA ? 'take' : 'yake') + ' dasu ake son ' + (swA ? 'ta' : 'sa') + '.');
+    v = v.replace(/wahalar da kai\b/gi, 'wahalar da ' + A_).replace(/\bake shirya maka\b/gi, 'ake shirya wa ' + A_).replace(/\bake shirya maka\b/gi, 'ake shirya wa ' + A_);
+    v = v.replace(/\bindai kaga\b/gi, 'indai aka ga').replace(/\ban amshe ku\b/gi, 'an amshe ' + A_ + ' da ' + O_).replace(/\bakanku\b/gi, 'akan ' + A_ + ' da ' + O_).replace(/\bto kubi a hankali\b/gi, 'to ' + A_ + ' da ' + O_ + ' su bi a hankali');
+    v = v.replace(/\bindai baku tare da juna\b/gi, 'indai ' + A_ + ' da ' + O_ + ' basu tare da juna');
+    v = v.replace(/yaya dabi[\u2019']ar soyayyar mu zata zama\?*/gi, 'miye dabi\u2019ar soyayyar su?').replace(/soyayyar mu\?*/gi, 'soyayyar su?');
+    v = v.replace(/(^|[.!?]\s+)(Kwata-kwata)(?=\s+(?:bata|baya)\b)/g, function(m, a, b){ return a + O_ + ' kwata-kwata'; }).replace(/\btakeyi ma\b/g, 'takeyi wa ' + A_).replace(/\byakeyi ma\b/g, 'yakeyi wa ' + A_);
+    v = v.replace(/(^|[.!?]\s+)(Yana|Baya|Bayason|Tana|Bata|Bata son)(?=\s|$)(?!\s+son(?:ka|ki)\s*,?\s*ko\s+baya)/g, function(m, a, b){ return a + other + ' ' + b.charAt(0).toLowerCase() + b.slice(1); });
+    v = v.replace(/\bbata\s+son(?:ka|ki)\s*,?\s*ko\s+baya\s+son(?:ka|ki)\b/gi, function(m){ return W + ' bata son ' + M + ', ko ' + M + ' baya son ' + W; });
+    v = v.replace(/\b(?:maka|miki)\s*\/\s*(?:maka|miki|ki)\b/gi, 'wa ' + asker).replace(/\bdake\b/gi, 'da ' + asker);
+    v = v.replace(/\bsonki\b/gi, 'son ' + W).replace(/\bsonka\b/gi, 'son ' + M);
+    v = v.replace(/\bAna maka\/ki\b/g, 'Ana yiwa ' + asker).replace(/\bmaka\/ki\b/gi, 'wa ' + asker);
+    v = v.replace(/\b(?:miki|maki)\b/gi, 'wa ' + W).replace(/\bmaka\b/gi, 'wa ' + M);
+    v = v.replace(/\bsona\b/gi, 'son ' + asker);
+    return v;
+  }
+  function subjProcessText(t, o){
+    if(o.cfg && o.cfg.xtext && o.cfg.k === 'person') t = o.cfg.xtext(t, o);
+    if(o.cfg && o.cfg.k === 'person' && o.cfg.id === 'tattalin') t = SUBJ_TATTALIN_STRIP(t);
+    t = subjSentences(t).map(function(s){
+      if(s.charAt(0) === SUBJ_FIN) return s.slice(1);
+      if(/^\s*(?:Kuma |Amma )?[Ww]annan jifa/.test(s)) return s;
+      s = subjSlash(s, o.fem);
+      s = subjNameSubst(s, o.kind, o.name, o.cfg);
+      if(o.cfg && o.cfg.nameify){ s = s.replace(/\bwannan mutun(?:in)?\b/gi, '\u0001'); s = subjNameify(s); }
+      if(o.fem && !o.isHead){
+        // masculine nouns that carry their own yana/baya/ya (jifa, sihiri, magani) must not be turned into tana/bata/ta
+        s = s.replace(/\b(jifan|jifar|sihirin|maganin|hukuncin|bashin|ajalin(?:sa)?(?: \u0001)?(?: sa)?) (yana|baya|ya|bai|zai|bazai|yayi|yakai|yakan|yazo)\b/gi, function(m, a, b){ return a + ' ' + b.charAt(0) + '\u200b' + b.slice(1); });
+        if(/yi masa magani/i.test(s)){
+          s = s.replace(/\bmasa\b/gi, 'mata').replace(/\bzaiga\b/gi, 'zataga').replace(/\bzai ga\b/gi, 'zata ga');
+        } else if(!/likit|me bada magani|asibiti|gidan maganin|maganin da ake sha/i.test(s)){
+          s = subjFem(s);
+        }
+      }
+      return s;
+    }).join('');
+    return t.replace(/\u0001/g, function(){ return o.name; }).replace(/\u0002/g, function(){ return o.extra || ''; }).replace(/\u200b/g, '');
+  }
+  // Which fields does this category need, and are they all filled?
+  function subjReady(cat, cfg){
+    var s = subjGet(cat);
+    var nm = (s.name || '').trim();
+    if(cfg.k === 'plot') return !!s.plot;
+    if(cfg.k === 'place') return !!((s.from || '').trim() && (s.to || '').trim());
+    var has = function(key){ return !!((s[key] || '').trim()); };
+    if(cfg.k === 'x') return cfg.fields.every(function(f){ return has(f.key); });
+    if(cfg.k === 'love2') return has('name') && has('name2');
+    if(cfg.k === 'person'){
+      var exOk = (cfg.extra || []).every(function(f){ return has(f.key); });
+      return !!(nm && exOk && (cfg.own || s.gender));
+    }
+    return !!nm;
+  }
+  function subjFormHtml(cat, cfg){
+    var s = subjGet(cat);
+    var fld = function(label, key, val){
+      return '<div class="wasan-team-field" style="margin-bottom:12px;"><label>' + label + '</label>' +
+        '<input type="text" data-subj="' + key + '" placeholder="Suna" maxlength="40" value="' + escapeHtml(val || '') + '"></div>';
+    };
+    var h = '<div class="reading-item subj-form" id="subjForm" style="margin-bottom:14px;">';
+    if(cfg.k === 'person'){
+      h += fld('Sunan wanda ake bincike akansa', 'name', s.name);
+      if(!cfg.own){
+        h += '<div class="reading-item-text" style="margin:12px 0 8px;">Jinsin sa</div><div class="chip-row">' +
+          '<button class="chip subj-gender-chip' + (s.gender === 'namiji' ? ' active' : '') + '" data-subj-gender="namiji">Namiji</button>' +
+          '<button class="chip subj-gender-chip' + (s.gender === 'mace' ? ' active' : '') + '" data-subj-gender="mace">Mace</button></div>';
+      }
+      (cfg.extra || []).forEach(function(f){ h += '<div style="height:12px"></div>' + fld(f.label, f.key, s[f.key]); });
+    } else if(cfg.k === 'x'){
+      cfg.fields.forEach(function(f){ h += fld(f.label, f.key, s[f.key]); });
+    } else if(cfg.k === 'love2'){
+      h += fld('Sunan namijin', 'name', s.name) + fld('Sunan macen', 'name2', s.name2);
+    } else if(cfg.k === 'woman'){
+      h += fld('Sunan macen da ake bincike akanta', 'name', s.name);
+    } else if(cfg.k === 'love'){
+      h += fld('Sunan wanda ake bincike akansa', 'name', s.name);
+    } else if(cfg.k === 'item'){
+      h += fld(cfg.label, 'name', s.name);
+    } else if(cfg.k === 'promiser'){
+      h += fld('Sunan wanda yayi alkawarin', 'name', s.name);
+    } else if(cfg.k === 'plot'){
+      h += '<div class="reading-item-text" style="margin-bottom:10px;">Me kake niyyar saya?</div><div class="chip-row">' +
+        ['fili', 'gida', 'gona'].map(function(p){
+          return '<button class="chip subj-plot-chip' + (s.plot === p ? ' active' : '') + '" data-subj-plot="' + p + '">' + p.charAt(0).toUpperCase() + p.slice(1) + '</button>';
+        }).join('') + '</div>';
+    } else if(cfg.k === 'place'){
+      h += fld('Sunan wajen da ake zaune', 'from', s.from) + fld('Sunan wajen da za\u2019a nufa', 'to', s.to);
+    }
+    if(!subjReady(cat, cfg)){
+      var need = {x:cfg.need, love2:'sunan namijin da sunan macen',
+        person:'sunan wanda ake bincike akansa' + (cfg.own ? '' : ' da jinsin sa') + ((cfg.extra || []).length ? ' da ' + cfg.extra.map(function(f){ return f.label.charAt(0).toLowerCase() + f.label.slice(1); }).join(' da ') : ''), woman:'sunan macen da ake bincike akanta',
+        love:'sunan wanda ake bincike akansa', item:'sunan abin', promiser:'sunan wanda yayi alkawarin',
+        plot:'abinda kake niyyar saya', place:'sunan wajen da ake zaune da na wajen da za\u2019a nufa'}[cfg.k];
+      h += '<div class="reading-item-text" style="margin-top:12px; opacity:.85;">Ka rubuta ' + need + ' kafin hukunci ya fito.</div>';
+    }
+    return h + '</div>';
+  }
+  function subjLineText(cat, cfg){
+    var s = subjGet(cat), nm = subjCapName(s.name);
+    if(cfg.k === 'person') return 'Wannan binciken akan ' + nm + ' ne' + (cfg.own ? '' : ' (' + (s.gender === 'mace' ? 'mace' : 'namiji') + ')') +
+      (cfg.extra ? ' \u2014 ' + cfg.extra.map(function(f){ return f.label.replace(/^Irin /, '').replace(/^Sunan /, '').replace(/ da .*$/, '') + ': ' + (s[f.key] || ''); }).join(', ') : '') + '.';
+    if(cfg.k === 'x') return cfg.line(s);
+    if(cfg.k === 'love2') return 'Wannan binciken soyayya tsakanin ' + nm + ' (namiji) da ' + subjCapName(s.name2) + ' (mace) ne.';
+    if(cfg.k === 'woman') return 'Wannan binciken akan ' + nm + ' ne.';
+    if(cfg.k === 'love') return 'Wannan binciken soyayya akan ' + nm + ' ne.';
+    if(cfg.k === 'item') return 'Wannan binciken akan ' + nm + ' ne.';
+    if(cfg.k === 'promiser') return 'Wannan binciken akan alkawarin da ' + nm + ' yayi ne.';
+    if(cfg.k === 'plot') return 'Wannan binciken akan sayen ' + s.plot + ' ne.';
+    if(cfg.k === 'place') return 'Wannan binciken akan kaura/hijira daga ' + subjCapName(s.from) + ' zuwa ' + subjCapName(s.to) + ' ne.';
+    return '';
+  }
+  function subjApplyLayer(interpWrap){
+    var cat = state.activeCategory, cfg = SUBJ_CFG[cat];
+    if(!cfg) return;
+    var s = subjGet(cat);
+    var ready = subjReady(cat, cfg);
+    var gender = cfg.own ? state[cfg.own] : s.gender;
+    var name = subjCapName(s.name);
+    {
+      if(!ready){
+        interpWrap.innerHTML = subjFormHtml(cat, cfg);
+      } else {
+        var kindForText = cfg.k;
+        var fem = (cfg.k === 'person' && gender === 'mace');
+        // walk the text of the reading (not the form) and rewrite it
+        var walker = document.createTreeWalker(interpWrap, NodeFilter.SHOW_TEXT, null, false);
+        var nodes = [], n;
+        while((n = walker.nextNode())) nodes.push(n);
+        nodes.forEach(function(tn){
+          if(!tn.nodeValue || tn.nodeValue.trim().length < 3) return;
+          var par = tn.parentNode;
+          if(par && par.closest && par.closest('#subjForm')) return;
+          var v = tn.nodeValue;
+          if(cfg.k === 'plot'){
+            var w = s.plot;
+            v = v.replace(/\b(?:fili|gida|gona|filin|gidan|gonar)(?:\s*(?:ko|\/)\s*(?:fili|gida|gona|filin|gidan|gonar)){1,2}\b/gi, function(m){ return subjCapLike(m, w); });
+          } else if(cfg.k === 'place'){
+            v = v.replace(/\{FROM\}/g, function(){ return subjCapName(s.from); }).replace(/\{TO\}/g, function(){ return subjCapName(s.to); });
+          } else if(cfg.k === 'x'){
+            v = cfg.xtext ? cfg.xtext(v, s) : v;
+          } else if(cfg.k === 'love2'){
+            v = soyayyaNames(v, par, s);
+          } else if(cfg.k !== 'love'){
+            v = subjProcessText(v, {kind: kindForText, name: name, fem: fem, cfg: cfg, extra: subjCapName(s.extra), head: subjHeadOf(par), isHead: !!(par && par.classList && par.classList.contains('eyebrow'))});
+          } else {
+            v = subjSlash(v, false);
+          }
+          if(v !== tn.nodeValue) tn.nodeValue = v;
+        });
+        interpWrap.innerHTML = subjFormHtml(cat, cfg) +
+          '<div class="reading-item subj-line" style="margin-bottom:14px;"><div class="reading-item-answers"><div class="reading-item-answer"><span>' +
+          escapeHtml(subjLineText(cat, cfg)) + '</span></div></div></div>' + interpWrap.innerHTML;
+      }
+      var form = document.getElementById('subjForm');
+      if(form){
+        var rerender = function(){
+          setTimeout(function(){
+            var a = document.activeElement;
+            if(a && a.tagName === 'INPUT' && interpWrap.contains(a)) return;
+            renderShieldChart();
+          }, 300);
+        };
+        form.querySelectorAll('input[data-subj]').forEach(function(el){
+          el.addEventListener('input', function(){ s[el.dataset.subj] = el.value; });
+          el.addEventListener('blur', rerender);
+          el.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ el.blur(); } });
+        });
+        form.querySelectorAll('.subj-gender-chip').forEach(function(chip){
+          chip.addEventListener('click', function(){ s.gender = chip.dataset.subjGender; renderShieldChart(); });
+        });
+        form.querySelectorAll('.subj-plot-chip').forEach(function(chip){
+          chip.addEventListener('click', function(){ s.plot = chip.dataset.subjPlot; renderShieldChart(); });
+        });
+      }
+    }
   }
 
   function renderShieldChart(){
@@ -2430,6 +3077,8 @@
     // proceeds untouched; nothing extra is shown for a passing oath.
     var gmOverrideLabel = '';
     var gmOverrideText = '';
+    var gmOverrideReason = '';
+    var gmOverrideReasonTitle = 'MIYE DALILIN RASHIN INGANCIN?';
     if(daliiOriginalHouse && house1Sign){
       var GM_WANUMAHU = ['carcer', 'fortuna-major', 'cauda-draconis', 'populus']; // Iskafi, Nasra dakhila, Sa'ili, Jama'a
       var GM_MASU_GASKIYA = ['laetitia','caput-draconis','albus','fortuna-minor','carcer','fortuna-major','acquisitio','populus'];
@@ -2445,24 +3094,39 @@
         return false;
       }
       var gmInvalid = false;
+      var gmInvalidReason = '';
+      var GM_NATURE_LABEL = { fire:'Nari', air:'Hawa\u2019i', water:'Ma\u2019i', earth:'Turabi' };
       if(gmMotherSigns.every(function(s){ return s; })){
         var gmMotherNatures = gmMotherSigns.map(function(s){ return MUMAJAZA_NATURE_OF[s.id]; });
-        if(gmMotherNatures.every(function(n){ return n && n === gmMotherNatures[0]; })) gmInvalid = true;
-        if(!gmInvalid && gmAllShareGroup(gmMotherSigns, GM_KHARIJI)) gmInvalid = true;
-        if(!gmInvalid && gmMotherSigns.every(function(s){ return s.goodness === 'nahisi'; })) gmInvalid = true;
-        if(!gmInvalid && gmMotherSigns.every(function(s){ return s.goodness === 'mumtajizi'; })) gmInvalid = true;
+        if(gmMotherNatures.every(function(n){ return n && n === gmMotherNatures[0]; })){
+          gmInvalid = true;
+          gmInvalidReason = "Sbd dukkan ummuhatu dabi\u2019ar su iri daya ne("+(GM_NATURE_LABEL[gmMotherNatures[0]]||'')+"), idan aka samu haka to kasar bata da inganci.";
+        }
+        if(!gmInvalid && gmAllShareGroup(gmMotherSigns, GM_KHARIJI)){
+          gmInvalid = true;
+          gmInvalidReason = "Sbd dukkan ummuhatu kharijai ne, idan aka samu haka kasar bata da inganci.";
+        }
+        if(!gmInvalid && gmMotherSigns.every(function(s){ return s.goodness === 'nahisi'; })){
+          gmInvalid = true;
+          gmInvalidReason = "Sbd dukkan ummuhatu nahisai ne, idan aka samu haka to kasar bata da inganci.";
+        }
+        if(!gmInvalid && gmMotherSigns.every(function(s){ return s.goodness === 'mumtajizi'; })){
+          gmInvalid = true;
+          gmInvalidReason = "Sbd dukkan ummuhatu mumtajizai ne, idan aka samu haka to kasar bata da inganci.";
+        }
       }
       var gmJamaaHouse5 = matchSign(patterns[4]);
       var gmJamaaHouse6 = matchSign(patterns[5]);
       var gmJamaaHouse7 = matchSign(patterns[6]);
       var gmJamaaHouse8 = matchSign(patterns[7]);
-      if(!gmInvalid && gmJamaaHouse5 && gmJamaaHouse5.id === 'populus' && !gmSignFoundAnywhere(nazariSignId(house1Sign.id))) gmInvalid = true;
-      if(!gmInvalid && gmJamaaHouse6 && gmJamaaHouse6.id === 'populus' && !gmSignFoundAnywhere(nuduqiSignId(house1Sign.id))) gmInvalid = true;
-      if(!gmInvalid && gmJamaaHouse7 && gmJamaaHouse7.id === 'populus' && !gmSignFoundAnywhere(ittisaliSignId(house1Sign.id))) gmInvalid = true;
-      if(!gmInvalid && gmJamaaHouse8 && gmJamaaHouse8.id === 'populus' && patterns[11][3] === 2) gmInvalid = true;
+      if(!gmInvalid && gmJamaaHouse5 && gmJamaaHouse5.id === 'populus' && !gmSignFoundAnywhere(nazariSignId(house1Sign.id))){ gmInvalid = true; gmInvalidReason = "Sbd Narin ummuhatu duka a kulle suke, hakan yasa tauraron jama\u2019a ya zauna a gidan 5, kuma babu nazarin dali\u2019i a kasar. A dalilin haka kasar bata inganta ba sbd makauniya ce bata gani."; }
+      if(!gmInvalid && gmJamaaHouse6 && gmJamaaHouse6.id === 'populus' && !gmSignFoundAnywhere(nuduqiSignId(house1Sign.id))){ gmInvalid = true; gmInvalidReason = "Sbd Hawa\u2019in ummuhatu duka a kulle suke, hakan yasa tauraron jama\u2019a ya zauna a gidan 6, kuma babu nuduqin dali\u2019i a kasar. A dalilin haka kasar bata inganta ba sbd bebiya ce bata magana."; }
+      if(!gmInvalid && gmJamaaHouse7 && gmJamaaHouse7.id === 'populus' && !gmSignFoundAnywhere(ittisaliSignId(house1Sign.id))){ gmInvalid = true; gmInvalidReason = "Sbd Ma\u2019in ummuhatu duka sun kulle a dalilin haka yasa tauraron jama\u2019a ya sauka a gidan 7, kuma babu ittisalin dali\u2019i a kasar. A dalilin haka yasa kasar bata inganta ba sbd bata da rijiyar biyan bukatar."; }
+      if(!gmInvalid && gmJamaaHouse8 && gmJamaaHouse8.id === 'populus' && patterns[11][3] === 2){ gmInvalid = true; gmInvalidReason = "Sbd Turabin ummuhatu duka a kulle suke hakan yasa tauraron jama\u2019a ya sauka a gidan 8, kuma tauraron gidan 12 turabin sa a kulle yake. A dalilin haka yasa kasar bata inganta ba sbd gurguwa ce bata tafiya."; }
       if(gmInvalid){
         gmVerdictLabel = 'Ingancin Kasa';
         gmVerdictText = "Wannan kasar bata da inganci dan haka a sake zuba wata.";
+        gmOverrideReason = gmInvalidReason;
       }
 
       // ---- 2. TAURARIN WANUMAHU ----
@@ -2489,6 +3153,7 @@
         if(gmTotalOcc >= 2 && gmMadlubiCount < 3 && !gmException){
           gmVerdictLabel = 'Taurarin Wanumahu';
           gmVerdictText = "Taurarin wanumahu sun bata wannan kasar dan haka a sake zuba wata.";
+          gmOverrideReason = "Sbd akwai wasu taurari guda hudu da ake kira taurarin wanumahu wanda idan guda 2 ko fiye da haka su sauka a ummuhatu ko autadu kuma madlubin dali\u2019i bai bayyana a waje uku ba acikin kasar, to suna lalata hukuncin kasar komai karfin sa. A dalilin haka yasa bayyanar madlubin dali\u2019i a gidaje uku shine yake kubutar da kasar, to kuma bai bayyana a gidaje ukun ba. Wadannan taurarin kuwa sune: Iskafi, Nasra dakhila, Sa\u2019ili, Jama\u2019a.";
         }
       }
 
@@ -2507,6 +3172,8 @@
         if(!gmSworn){
           gmVerdictLabel = 'Rantsuwar Kasa';
           gmVerdictText = "Wannan kasar bata rantse ba dan haka a sake zuba wata.";
+          gmOverrideReasonTitle = 'MIYE DALILIN RASHIN RANTSUWAR TA?';
+          gmOverrideReason = "Sbd babu tauraro me gaskiya da ya zauna a asalin gidan sa, kuma idan aka hada tauraron gidan 3 da 5 da 11 da 15 zasu bada tauraron "+(gmH2Sign ? gmH2Sign.name : '')+" ne, to kuma bai bayyana acikin kasar ba. A dalilin haka yasa kasar bata rantse ba.";
         }
         // if gmSworn === true: no override, gmVerdictText stays null and the
         // active category's own interpretation (elsewhere in this function)
@@ -4316,7 +4983,17 @@
           tfBukatarBody +
         '</div>';
 
-      tafiyaHtml = tfBlocks;
+      // Hukunci a sama: tafiyar zata yiwu ko bazata yiwu ba — by the alaka of the star in gidan 9 na dali'i with dali'i
+      var tfRuleHtml = '';
+      if(tfH9Sign){
+        var tfRelOff = tauraronOffset(house1Sign.originalHouse, tfH9Sign.originalHouse);
+        var tfRelGood = [6,8,12,14].indexOf(tfRelOff) === -1;
+        tfRuleHtml = '<div class="eyebrow" style="margin-top:6px;">Hukuncin tafiya</div>' +
+          '<div class="reading-item" style="margin-bottom:14px;"><div class="reading-item-answers"><div class="reading-item-answer"><span>' +
+          (tfRelGood ? 'Tafiyar zuwa {P} zata yiwu insha Allahu.' : 'Tafiyar zuwa {P} ba lallai ta yiwu ba face iko na ubangiji.') +
+          '</span></div></div></div>';
+      }
+      tafiyaHtml = tfRuleHtml + tfBlocks;
     }
 
     // AURE (marriage) — 11 sub-questions, all shown together whenever this
@@ -4408,8 +5085,8 @@
         var q1Sign = matchSign(addFig(addFig(house1Sign.pattern, aH7Sign.pattern), aH2Sign.pattern));
         if(q1Sign){
           var q1Text = (q1Sign.pattern[2] === 1) ?
-            "Wannan auren akwai alheri na budi (arziki) insha Allah. Idan kai dan kasuwa ne zakaga tarin jama'a da shigar kudade. Idan kai manomi ne zaka riski yalwar noma duk abinda ka noma sai yayi daraja kaga gona yar kadan amma an cire buhuna masu yawa. Idan kai dan siyasa ne zaka samu magoya baya sosai." :
-            "Wannan auren zaa fuskanci karancin saukar arziki in ba'ayi dace ba koma baya zaka fara samu da lalacewar lamura sannan harkoki duk zasu cunkushe. Atakaice dai ba abokiyar arziki bace. Amma indai burujai sunyi kyau insha Allahu zaa kubuta, sai acigaba da addua.";
+            "Wannan auren akwai alheri na budi (arziki) insha Allah. Idan {S} dan kasuwa ne zaiga tarin jama'a da shigar kudade. Idan {S} manomi ne zai riski yalwar noma duk abinda ya noma sai yayi daraja yaga gona yar kadan amma an cire buhuna masu yawa. Idan {S} dan siyasa ne zai samu magoya baya sosai." :
+            "Wannan auren zaa fuskanci karancin saukar arziki in ba'ayi dace ba koma baya {S} zai fara samu da lalacewar lamura sannan harkoki duk zasu cunkushe. Atakaice dai ba abokiyar arziki bace. Amma indai burujai sunyi kyau insha Allahu zaa kubuta, sai acigaba da addua.";
           aureBlocks += aureBlock("Auren akwai alheri na budi?", q1Text);
         }
       }
@@ -4450,9 +5127,9 @@
         }
         var q4Text = null;
         if(q4RepeatsHawai){
-          q4Text = "Wannan macen zata zauna da kishiya ko zakayi mata kishiya anan gaba.";
+          q4Text = "Wannan macen zata zauna da kishiya ko {S} zaiyi mata kishiya anan gaba.";
         } else if(aH16Sign && aH16Sign.id === aH7Sign.id){
-          q4Text = "Komai son matan ka bazaka kara aure ba sai in ka rabu da ita ko idan ta mutu, wasu malaman ma cewa suyi ko kun rabu haka zaka zauna ba aure, haka idan bangaren mace ce to itama ko ta rabu da mijin bazata kara aure ba, ko mutuwa yayi ba wanda zai nemeta shine zakaji ana cewa ko tsohon mijinta ya mata asiri ya hanata aure etc, alhali matsalar tun a auren ta na farko ne, idan aka gane haka to kar ki sake ku rabu kaima kar ka sake ku rabu (face iko na ubangiji).";
+          q4Text = "Komai son da {S} yake yiwa {B} bazai kara aure ba sai in ya rabu da ita ko idan ta mutu, wasu malaman ma cewa suyi ko sun rabu haka {S} zai zauna ba aure, haka {B} itama ko ta rabu da mijin bazata kara aure ba, ko mutuwa yayi ba wanda zai nemeta shine za'aji ana cewa ko tsohon mijinta ya mata asiri ya hanata aure etc, alhali matsalar tun a auren ta na farko ne, idan aka gane haka to kar {B} ta sake su rabu, haka {S} shima kar ya sake su rabu (face iko na ubangiji).";
         }
         if(q4Text) aureBlocks += aureBlock("Zata zauna da kishiya?", q4Text);
       }
@@ -4490,7 +5167,7 @@
         var q7IttisaliId = infisaliSignId(aH7Sign.id);
         var q7Found = q7IttisaliId ? aureFindPhysicalHouse(q7IttisaliId) : null;
         var q7Text = q7Found ?
-          "Wannan auren komai dadewa sai saki ya auku a tsakanin ma'auratan walau ayi saki 1 ko 2 ko duka, face iko na ubangiji in yaga dama ya zaunar dasu har mutuwa." :
+          "Wannan auren komai dadewa sai saki ya auku a tsakanin {S} da {B} walau ayi saki 1 ko 2 ko duka, face iko na ubangiji in yaga dama ya zaunar dasu har mutuwa." :
           "Wannan auren insha Allahu babu saki acikin sa sai dai in mutuwa ce zata raba.";
         aureBlocks += aureBlock("Nan gaba za'ayi saki a wannan auren ko a'a?", q7Text);
       }
@@ -4519,7 +5196,7 @@
           var q9Badini = q9BadiniId ? state.signs.find(function(x){ return x.id === q9BadiniId; }) : null;
           var q9GZ = q9Zahiri.goodness, q9GB = q9Badini ? q9Badini.goodness : null;
           var q9Text = (q9GZ === 'saidi' && q9GB === 'saidi') ?
-            "Yan uwa da dangin matar nan duk lafiya lau ne mutanen kirki ne dukan su suna zasu so wannan auren zakaji dadin su insha Allahu." :
+            "Yan uwa da dangin matar nan duk lafiya lau ne mutanen kirki ne dukan su suna zasu so wannan auren {S} zaiji dadin su insha Allahu." :
             (q9GZ === 'nahisi' && q9GB === 'nahisi') ?
             "Yan uwa da dangin matar nan gaskiya suna da matsala kuma ba lallai su so wannan auren ba face abinda Allah yaso." :
             "Yan uwa da dangin matar wasu acikin su mutanen kirki ne wasu kuma akasin haka, wasu zasu so auren wasu kuma bazasu so ba.";
@@ -4535,10 +5212,10 @@
         if(lastHouse){
           var q10Offset = ((lastHouse - 13) % 16 + 16) % 16 + 1;
           q10Text = (AURE_TAFIYA_BAD.indexOf(q10Offset) !== -1) ?
-            "Wannan macen harija ce tana da karfin sha'awa sai ka shirya in ba haka ba ta shanye ka kamar ruwa, karshe gazawarka ya bayyana auren ya mutu, sabida basa wasa da wannan al'amari, Allah ya kyauta." :
-            "Wannan macen sha'awar ta madaidaici ne bazata wahalar da me gida wajen yawan bukatar sha'awa ba.";
+            "Wannan macen harija ce tana da karfin sha'awa sai {S} ya shirya in ba haka ba ta shanye shi kamar ruwa, karshe gazawarsa ya bayyana auren ya mutu, sabida basa wasa da wannan al'amari, Allah ya kyauta." :
+            "Wannan macen sha'awar ta madaidaici ne bazata wahalar da {S} wajen yawan bukatar sha'awa ba.";
         } else {
-          q10Text = "Wannan macen sha'awar ta madaidaici ne bazata wahalar da me gida wajen yawan bukatar sha'awa ba.";
+          q10Text = "Wannan macen sha'awar ta madaidaici ne bazata wahalar da {S} wajen yawan bukatar sha'awa ba.";
         }
         aureBlocks += aureBlock("Yaya karfin sha'awar ta?", q10Text);
       })();
@@ -4546,21 +5223,21 @@
       // Q11 — "Then..." — where the house-7 sign additionally repeats
       if(aH7Sign){
         var AURE_THEN_TEXTS = {
-          origin: "Wannan matar zata zama silar gyaruwar rayuwarka da taimakon ka insha Allahu.",
+          origin: "Wannan matar zata zama silar gyaruwar rayuwar {S} da taimakonsa insha Allahu.",
           h2: "Wannan matar abokiyar arziki ce za'a sami arziki sosai a sanadin auren ta insha Allahu.",
-          h3: "Wannan matar kodai auren dangi ce wato auren zumunci ko dabi'ar taurarin ku sun hadu kuma zaka sami soyayya sosai.",
-          h4: "Zaka mallaki dukiya na kadarori da noma da kiwo da zaman lafiya a auren insha Allah.",
+          h3: "Wannan matar kodai auren dangi ce wato auren zumunci ko dabi'ar taurarin {S} da {B} sun hadu kuma {S} zai sami soyayya sosai.",
+          h4: "{S} zai mallaki dukiya na kadarori da noma da kiwo da zaman lafiya a auren insha Allah.",
           h5: "Za'a tara zuri'a a wannan auren wato za'a haifa yara barkatai, in ba'aso to sai a hada da yin family planning.",
           h6: "Za'a dinga yawan rashin lafiya ko fada da fitina da asara duk a sanadin auren, Allah ya tsare.",
-          h8: "Gaskiya auren nan mummuna ne akwai damuwa da bacin rai da rashin kwanciyar hankali kuma mijin zai iya mutuwa da wuri in talaka ne, in me kudi ne kuma zai tsiyace komai nashi ya lalace, dan haka kar a yi wannan auren face abinda Allah yaso.",
-          h9: "Zaka dinga yawan mafarkin ta kuma tana da son yawo, dan haka malam sai ka nemi kudi ta hanyar yawon bude ido, kuma wannan matar za'ayi mata kishiya.",
+          h8: "Gaskiya auren nan mummuna ne akwai damuwa da bacin rai da rashin kwanciyar hankali kuma {S} zai iya mutuwa da wuri in talaka ne, in me kudi ne kuma zai tsiyace komai nashi ya lalace, dan haka kar a yi wannan auren face abinda Allah yaso.",
+          h9: "{S} zai dinga yawan mafarkin {B} kuma tana da son yawo, dan haka malam sai {S} ya nemi kudi ta hanyar yawon bude ido, kuma wannan matar za'ayi mata kishiya.",
           h10: "Akwai daukaka da cigaba a rayuwa insha Allahu musamman ga mutane masu neman mulki yan siyasa da wadanda basu ba ma.",
-          h11: "Burikan ka zasu cika za'a samu cikar muradai a dalilin auren nan insha Allahu.",
-          h12: "Sai ka dage da dafa'i sabida akwai makiya da makircin jifa ko sihiri domin a rabaku ko dan kar ku zauna lafiya, Allah ya tsare." + jifaDur,
+          h11: "Burikan {S} zasu cika za'a samu cikar muradai a dalilin auren nan insha Allahu.",
+          h12: "Sai {S} ya dage da dafa'i sabida akwai makiya da makircin jifa ko sihiri domin a raba {S} da {B} ko dan kar su zauna lafiya, Allah ya tsare." + jifaDur,
           h13: "Za'a samu matsalar kambun baka a auren lamari zaiyi tsamari akan batun auren, Allah ya tsare.",
           h14: "Akwai munafukai da masu son a raba auren ko kar ayi auren da masu sihiri na fitina, Allah ya tsare.",
           h15: "Akwai kyau da alheri da ijaba acikin wannan auren insha Allahu.",
-          h16: "Wannan matar in ka aure ta daga ita bazaka kara aure ba sunan ka mijin mace daya sai dai in ta mutu ka auri wata."
+          h16: "In {S} ya auri wannan matar daga ita bazai kara aure ba, sunansa mijin mace daya sai dai in ta mutu ya auri wata."
         };
         var q11Label = null;
         for(var hh11 = 1; hh11 <= 16; hh11++){
@@ -4630,7 +5307,33 @@
       if(aureWillHappen && aureBlocks){
         aureBlocks += '<div class="reading-item" style="margin-bottom:14px;"><div style="opacity:.85;">Wannan bayanin da mukayi ya shafi duka mace ko namiji, idan namiji ne yake ko ake yiwa binciken, haka idan mace ce take ko ake yiwa binciken akan namiji to duk abinda muka fada akan matar shine akan namijin babu banbanci.</div></div>';
       }
-      aureHtml = aureBlocks;
+      var aureSN = (state.aureSaurayi || '').trim(), aureBN = (state.aureBudurwa || '').trim();
+      var aureReady = !!(aureSN && aureBN);
+      var aureForm =
+        '<div class="reading-item" style="margin-bottom:14px;">' +
+          '<div class="wasan-teams" style="grid-template-columns:1fr 1fr;">' +
+            '<div class="wasan-team-field"><label>Sunan saurayi</label>' +
+              '<input type="text" id="aureSaurayiInput" placeholder="Suna" maxlength="40" value="' + escapeHtml(state.aureSaurayi || '') + '"></div>' +
+            '<div class="wasan-team-field"><label>Sunan budurwa</label>' +
+              '<input type="text" id="aureBudurwaInput" placeholder="Suna" maxlength="40" value="' + escapeHtml(state.aureBudurwa || '') + '"></div>' +
+          '</div>' +
+          (aureReady ? '' : '<div class="reading-item-text" style="margin-top:12px; opacity:.85;">Ka rubuta sunan saurayi da na budurwa kafin hukunci ya fito.</div>') +
+        '</div>';
+      if(!aureReady){
+        aureHtml = aureForm;
+      } else {
+        var aureBE = escapeHtml(aureBN);
+        var aureSE = escapeHtml(aureSN);
+        var aureSubbed = aureBlocks
+          .replace(/\{S\}/g, function(){ return aureSE; })
+          .replace(/\{B\}/g, function(){ return aureBE; })
+          .replace(/\bwannan (matar|macen|mace)\b/gi, function(){ return aureBE; })
+          .replace(/\bdangin matar( nan)?\b/gi, function(){ return 'dangin ' + aureBE; })
+          .replace(/\btsaftar matar\b/gi, function(){ return 'tsaftar ' + aureBE; });
+        aureHtml = aureForm +
+          '<div class="eyebrow" style="margin-top:6px;">Auren ' + escapeHtml(aureSN) + ' da ' + aureBE + '</div>' +
+          aureSubbed;
+      }
     }
 
     // KOMEN AURE — only shown when that category is active.
@@ -4694,7 +5397,9 @@
         if(occH12 && occH12.id === madlubiSignObj.id){ cond8 = true; }
       }
       var komenAureBlocks = '';
+      var kaPos = 0, kaNeg = 0; // methods saying zai yiwu / bazai yiwu (wa'adi is neutral)
       var interp1Triggered = cond1 || cond2 || cond3 || cond4;
+      if(interp1Triggered) kaPos++;
       if(interp1Triggered){
         var k1Answers = state.komenAureInterp1.yes || [];
         var k1Body = k1Answers.length ?
@@ -4712,6 +5417,7 @@
           '<div class="reading-item" style="margin-bottom:14px;">' + k1Body + '</div>';
       }
       var interp3Triggered = cond5 || cond6 || cond7 || cond8;
+      if(interp3Triggered) kaNeg++;
       if(interp3Triggered){
         var k3Answers = state.komenAureInterp3.yes || [];
         var k3Body = k3Answers.length ?
@@ -4790,6 +5496,8 @@
               }
             }
           }
+          if(k2Key === 'house7') kaPos++;
+          if(k2Key === 'house6') kaNeg++;
           if(k2Key){
             var k2Answers = state.komenAureInterp2[k2Key] || [];
             var k2Body = k2Answers.length ?
@@ -4817,7 +5525,7 @@
         }
       }
       if(komenAureBlocks){
-        komenAureBlocks +=
+        if(kaPos > 0 && kaNeg > 0) komenAureBlocks +=
           '<div class="reading-item" style="margin-bottom:14px;">' +
             '<div style="opacity:.85;">Note: Kasancewar hanyoyin hukuncin ba daya bane, sai ka dauki hukuncin da sufi yawa. Idan hukuncin da suce zai yiwu sunfi yawa sai ka dauki zai yiwun. Idan wanda suce bazai yiwu ba sunfi yawa sai ka dauke su.</div>' +
           '</div>';
@@ -4915,7 +5623,9 @@
         if(occH12 && occH12.id === madlubiSignObj.id){ cond8 = true; }
       }
       var komenAureBlocks = '';
+      var kaPos = 0, kaNeg = 0; // methods saying zai yiwu / bazai yiwu (wa'adi is neutral)
       var interp1Triggered = cond1 || cond2 || cond3 || cond4;
+      if(interp1Triggered) kaPos++;
       if(interp1Triggered){
         var k1Answers = KA_I1.yes;
         var k1Body = k1Answers.length ?
@@ -4933,6 +5643,7 @@
           '<div class="reading-item" style="margin-bottom:14px;">' + k1Body + '</div>';
       }
       var interp3Triggered = cond5 || cond6 || cond7 || cond8;
+      if(interp3Triggered) kaNeg++;
       if(interp3Triggered){
         var k3Answers = KA_I3.yes;
         var k3Body = k3Answers.length ?
@@ -5011,6 +5722,8 @@
               }
             }
           }
+          if(k2Key === 'house7') kaPos++;
+          if(k2Key === 'house6') kaNeg++;
           if(k2Key){
             var k2Answers = KA_I2[k2Key] || [];
             var k2Body = k2Answers.length ?
@@ -5038,7 +5751,7 @@
         }
       }
       if(komenAureBlocks){
-        komenAureBlocks +=
+        if(kaPos > 0 && kaNeg > 0) komenAureBlocks +=
           '<div class="reading-item" style="margin-bottom:14px;">' +
             '<div style="opacity:.85;">Note: Kasancewar hanyoyin hukuncin ba daya bane, sai ka dauki hukuncin da sufi yawa. Idan hukuncin da suce zai yiwu sunfi yawa sai ka dauki zai yiwun. Idan wanda suce bazai yiwu ba sunfi yawa sai ka dauke su.</div>' +
           '</div>';
@@ -5356,11 +6069,10 @@
       var jbsRows = [];
       jbsRows.push({
         label: 'Akwai Juna Biyu Ko Babu',
-        text: jbAkwaiCiki ? 'Akwai juna biyu insha Allahu.' : 'Babu juna biyu.'
+        text: jbAkwaiCiki ? '\u0001 tana da juna biyu insha Allahu.' : '\u0001 bata da juna biyu.'
       });
 
       junaBiyuStatusHtml =
-        '<div class="eyebrow" style="margin-top:6px;">Akwai Juna Biyu Ko Babu</div>' +
         jbsRows.map(function(r){
           var headHtml = r.sign ?
             ('<div class="lib-detail-head" style="margin-bottom:10px; padding-bottom:10px;">' +
@@ -5567,10 +6279,10 @@
         var khGood4 = khGoodOffsets.indexOf(khAlaka4) !== -1;
         var khGood10 = khGoodOffsets.indexOf(khAlaka10) !== -1;
         var khCase, khSign, khText;
-        var khStayText = 'Me wannan binciken ya zauna a inda yake yafi masa alheri da nasara, kar yayi wannan kauran/hijirar, in kuma ya zama dole to ya kara binciken bayan kwana 31.';
-        var khGoText = 'Me wannan binciken yayi wannan kauran/hijirar lallai akwai alheri acikin hakan insha Allah.';
-        var khEitherText = 'Ko ina yana da kyau ko ya zauna ko ya kaura, idan yaci gaba da zama akwai alheri haka idan yayi hijirar ma akwai alheri.';
-        var khElsewhereText = 'Me wannan binciken sai ya chanja wani waje daban, misali idan a farko kano yayi niyyar zuwa sai ya chanja ya nufi kaduna.';
+        var khStayText = 'Me wannan binciken ya zauna a {FROM} yafi masa alheri da nasara, kar yayi wannan kauran/hijirar zuwa {TO}, in kuma ya zama dole to ya kara binciken bayan kwana 31.';
+        var khGoText = 'Me wannan binciken yayi wannan kauran/hijirar daga {FROM} zuwa {TO} lallai akwai alheri acikin hakan insha Allah.';
+        var khEitherText = 'Ko ina yana da kyau ko ya zauna a {FROM} ko ya kaura zuwa {TO}, idan yaci gaba da zama a {FROM} akwai alheri haka idan yayi hijirar zuwa {TO} ma akwai alheri.';
+        var khElsewhereText = 'Me wannan binciken sai ya chanja wani waje daban, misali idan a farko {TO} yayi niyyar zuwa sai ya chanja ya nufi wani waje daban.';
         if(khH4Sign.id === khH10Sign.id){
           // Case D: same sign in both houses — compare each side's own
           // Tafiya (offset from its own original house to the physical
@@ -6121,7 +6833,27 @@
             }).join('') +
           '</div>' +
         '</div>';
+      var kiNamesOk = false;
       if(state.kishiyaCount){
+        if(!state.kishiyaNames) state.kishiyaNames = ['','',''];
+        kiNamesOk = true;
+        var kiForm = '<div class="reading-item subj-form" id="kiForm" style="margin-bottom:14px;">';
+        for(var kn = 0; kn < state.kishiyaCount; kn++){
+          if(!(state.kishiyaNames[kn] || '').trim()) kiNamesOk = false;
+          kiForm += '<div class="wasan-team-field" style="margin-bottom:12px;"><label>Sunan kishiya ta ' + (kn + 1) + '</label>' +
+            '<input type="text" data-kishiya-name="' + kn + '" placeholder="Suna" maxlength="40" value="' + escapeHtml(state.kishiyaNames[kn] || '') + '"></div>';
+        }
+        if(!kiNamesOk) kiForm += '<div class="reading-item-text" style="margin-top:12px; opacity:.85;">Ka rubuta sunayen kishiyoyin kafin hukunci ya fito.</div>';
+        kishiyaHtml += kiForm + '</div>';
+      }
+      var kiName = function(i){ return subjCapName((state.kishiyaNames || [])[i] || ''); };
+      var kiAllText = function(){
+        var n = [kiName(0), kiName(1), kiName(2)];
+        if(state.kishiyaCount === 1) return 'Kishiyarki ta farko, ' + n[0] + ', bata aikata miki wani mummunan lamari ta karkashin kasa.';
+        if(state.kishiyaCount === 2) return 'Kishiyoyinki ta farko ' + n[0] + ' da ta biyu ' + n[1] + ' basa aikata miki wani mummunan lamari ta karkashin kasa.';
+        return 'Kishiyoyinki ' + n[0] + ', ' + n[1] + ' da ' + n[2] + ' dukan su basa aikata miki wani mummunan lamari ta karkashin kasa.';
+      };
+      if(state.kishiyaCount && kiNamesOk){
         // Signs other than the six: "bata/basa aikata miki wani mummunan lamari ta karkashin kasa".
         // If every chosen kishiya has such a sign -> one collective text; mixed -> each such kishiya gets her own line.
         var kiRows = [];
@@ -6143,8 +6875,15 @@
         ];
         kiRows.forEach(function(r){
           var showText = r.text || (kiAllOther ? null : KI_OTHER_ONE[r.idx]);
+          if(r.text && showText){
+            showText = showText.replace(/(wannan kishiyar taki|wannan kishiyar|kishiyar nan|kishiyar taki)/i, function(m){
+              return (m.charAt(0) === m.charAt(0).toUpperCase() ? 'Kishiyarki ' : 'kishiyarki ') + kiName(r.idx);
+            });
+          } else if(showText){
+            showText = 'Kishiyarki ta ' + KISHIYA_ORD[r.idx] + ', ' + kiName(r.idx) + ', bata aikata miki wani mummunan lamari ta karkashin kasa.';
+          }
           kishiyaHtml +=
-            '<div class=\"eyebrow\" style=\"margin-top:6px;\">Kishiya ta '+(r.idx + 1)+'</div>' +
+            '<div class=\"eyebrow\" style=\"margin-top:6px;\">Kishiya ta '+(r.idx + 1)+' \u2014 '+escapeHtml(kiName(r.idx))+'</div>' +
             '<div class=\"reading-item\" style=\"margin-bottom:14px;\">' +
               '<div class=\"lib-detail-head\" style=\"margin-bottom:10px; padding-bottom:10px;\">' +
                 '<div class=\"lib-detail-glyph\" style=\"width:44px;height:44px;\">'+glyphHTML(r.sign.pattern)+'</div>' +
@@ -6156,8 +6895,100 @@
         if(kiAllOther){
           kishiyaHtml +=
             '<div class=\"reading-item\" style=\"margin-bottom:14px;\">' +
-              '<div class=\"reading-item-answers\"><div class=\"reading-item-answer\"><span>'+escapeHtml(KI_OTHER_ALL[state.kishiyaCount])+'</span></div></div>' +
+              '<div class=\"reading-item-answers\"><div class=\"reading-item-answer\"><span>'+escapeHtml(kiAllText())+'</span></div></div>' +
             '</div>';
+        }
+      }
+    }
+
+
+    // ---- BASHI ----
+    // Two modes (chooser): KARBAN BASHI (name of who he wants to borrow from) and BIYAN BASHI (name of who owes him).
+    // Hukunci = Dali'i + tauraron gidan 7 na dali'i + tauraron gidan 8 na dali'i, figure-added; the sign it makes is
+    // classified with the shared DKMS_BUCKET: dakhili/sabiti vs khariji/munkalabi. No hukunci until the name is typed.
+    var bashiHtml = '';
+    if(state.activeCategory === 'bashi' && house1Sign && daliiOriginalHouse && patterns && patterns.length === 16){
+      if(!state.bashiNames) state.bashiNames = {karba:'', biya:''};
+      bashiHtml =
+        '<div class="reading-item" style="margin-bottom:14px;">' +
+          '<div class="reading-item-text" style="margin-bottom:10px;">Wane bashi ake bincike akai?</div>' +
+          '<div class="chip-row">' +
+            [['karba','Karban bashi'],['biya','Biyan bashi']].map(function(o){
+              return '<button class="chip bashi-chip'+(state.bashiChoice===o[0]?' active':'')+'" data-bashi="'+o[0]+'">'+o[1]+'</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      if(state.bashiChoice === 'karba' || state.bashiChoice === 'biya'){
+        var bsKey = state.bashiChoice;
+        var bsRaw = (state.bashiNames[bsKey] || '').trim();
+        var bsLabel = bsKey === 'karba' ? 'Sunan wanda ake so ya bayar da bashin' : 'Sunan wanda ake binsa bashi';
+        bashiHtml +=
+          '<div class="reading-item subj-form" id="bashiForm" style="margin-bottom:14px;">' +
+            '<div class="wasan-team-field" style="margin-bottom:12px;"><label>' + bsLabel + '</label>' +
+            '<input type="text" data-bashi-name="' + bsKey + '" placeholder="Suna" maxlength="40" value="' + escapeHtml(state.bashiNames[bsKey] || '') + '"></div>' +
+            (bsRaw ? '' : '<div class="reading-item-text" style="margin-top:12px; opacity:.85;">Ka rubuta sunan kafin hukunci ya fito.</div>') +
+          '</div>';
+        if(bsRaw){
+          var bsS7 = matchSign(patterns[houseNumberForDaliiOffset(daliiOriginalHouse, 7) - 1]);
+          var bsS8 = matchSign(patterns[houseNumberForDaliiOffset(daliiOriginalHouse, 8) - 1]);
+          var bsRes = (bsS7 && bsS8) ? matchSign(addFig(addFig(house1Sign.pattern, bsS7.pattern), bsS8.pattern)) : null;
+          if(bsRes){
+            var bsBucket = DKMS_BUCKET[bsRes.id] || '';
+            var bsIn = (bsBucket.indexOf('dakhili') === 0 || bsBucket === 'sabiti'); // dakhili / sabiti
+            var bsN = subjCapName(bsRes && state.bashiNames[bsKey]);
+            var bsText;
+            if(bsKey === 'karba'){
+              bsText = bsIn ?
+                "Lallai wannan bashin da kake so ka amsa a hannun " + bsN + " zaka samu insha Allahu za'a baka. Dan haka kawai acigaba da addua." :
+                "Lallai wannan bashin da kake so ka amsa a hannun " + bsN + " bazaka samu ba face iko na ubangiji.";
+            } else {
+              bsText = bsIn ?
+                "Lallai wannan bashin da kake bin " + bsN + " ba lallai ya biyaka ba, ko zai biyaka gsky zai dade sosai, dan haka acigaba da addua ko za'a samu ya biya ka." :
+                "Lallai wannan bashin da kake bin " + bsN + " zai biyaka insha Allahu, kawai kaci gaba da addua.";
+            }
+            bashiHtml +=
+              '<div class="eyebrow" style="margin-top:6px;">Hukunci \u2014 ' + (bsKey === 'karba' ? 'Karban bashi' : 'Biyan bashi') + '</div>' +
+              '<div class="reading-item" style="margin-bottom:14px;">' +
+                '<div class="lib-detail-head" style="margin-bottom:10px; padding-bottom:10px;">' +
+                  '<div class="lib-detail-glyph" style="width:44px;height:44px;">' + glyphHTML(bsRes.pattern) + '</div>' +
+                  '<div><div class="lib-detail-name">' + escapeHtml(bsRes.name) + '</div></div>' +
+                '</div>' +
+                '<div class="reading-item-answers"><div class="reading-item-answer"><span>' + escapeHtml(bsText) + '</span></div></div>' +
+              '</div>';
+          }
+        }
+      }
+    }
+
+
+    // ---- ZAN SAMU KUDI YAU? ----
+    // Autadu (physical houses 1,4,7,10) become the 4 new Mothers, in that order; a new figure is derived (kept invisible).
+    // In the NEW figure, look at the sign in gidan 2 na dali'i (Dali'i = new house 1's sign): dakhili/sabiti = yes, khariji/munkalabi = no certainty.
+    var kudiYauHtml = '';
+    if(state.activeCategory === 'samun-kudi-yau' && patterns && patterns.length === 16){
+      var kyMothers = [0,3,6,9].map(function(i){ return matchSign(patterns[i]); });
+      if(kyMothers.every(function(x){ return !!x; })){
+        var kyNew = computeChart(kyMothers.map(function(x){ return x.id; }));
+        var kyDali = matchSign(kyNew[0]);
+        var kyStar = kyDali ? matchSign(kyNew[houseNumberForDaliiOffset(kyDali.originalHouse, 2) - 1]) : null;
+        if(kyStar){
+          var kyBucket = DKMS_BUCKET[kyStar.id] || '';
+          var kyYes = (kyBucket.indexOf('dakhili') === 0 || kyBucket === 'sabiti');
+          var kyText = kyYes ?
+            "Lallai zaka samu kudi a yau din nan insha Allahu, dan haka sai ayi addua Allah ya kawo su, rashin addua na iya chanjawa dan haka ayi adduar sai a samu insha Allahu." :
+            "Babu tabbacin cewa zaka samu kudi a yau din nan sai dai muce ayi ta addua Allah ya kawo su, domin addua tana chanja babu zuwa akwai. Dan haka ayi addua.";
+          var kyNote = "Wannan hukuncin ko da nan da sati guda ne zaka iya yin niyyar hakan ka zuba kasar, misali daga yau zuwa sati guda, to duk amsar da ka samu daidai yake da niyyar ka na cewa daga yau zuwa kwana 7 koma fiye da haka.";
+          kudiYauHtml =
+            '<div class="eyebrow" style="margin-top:6px;">Hukunci</div>' +
+            '<div class="reading-item" style="margin-bottom:14px;">' +
+              '<div class="lib-detail-head" style="margin-bottom:10px; padding-bottom:10px;">' +
+                '<div class="lib-detail-glyph" style="width:44px;height:44px;">' + glyphHTML(kyStar.pattern) + '</div>' +
+                '<div><div class="lib-detail-name">' + escapeHtml(kyStar.name) + '</div>' +
+                '<div style="font-size:12px; opacity:.8;">Tauraron gidan biyun dali\u2019i</div></div>' +
+              '</div>' +
+              '<div class="reading-item-answers"><div class="reading-item-answer"><span>' + escapeHtml(kyText) + '</span></div></div>' +
+            '</div>' +
+            '<div class="reading-item" style="margin-bottom:14px;"><div class="reading-item-answers"><div class="reading-item-answer"><span>Note: ' + escapeHtml(kyNote) + '</span></div></div></div>';
         }
       }
     }
@@ -6311,7 +7142,7 @@
               '<div><div class="lib-detail-name">'+escapeHtml(snSign.name)+'</div>' +
               '<div style="font-size:12px; opacity:.8;">Tauraron da ya fita</div></div>' +
             '</div>' +
-            '<div class="reading-item-answers"><div class="reading-item-answer"><span>'+escapeHtml(sanaaTextFor(snSign.id))+'</span></div></div>' +
+            '<div class="reading-item-answers"><div class="reading-item-answer"><span>'+escapeHtml('Sana\u2019o\u2019in da suka dace da wannan mutum: ' + sanaaTextFor(snSign.id))+'</span></div></div>' +
           '</div>';
       }
     }
@@ -8392,6 +9223,7 @@
         }
 
         // --- Gidan 10 (dictated 2026-09-29)
+        var ryKyawunZuciyaDone = false; // only ONE kyawun-zuciya text (gidan 10 wins over 14)
         [10,14].forEach(function(g10n){
         var h10Num = numN(g10n), occ10 = occAt(h10Num);
         if(occ10){
@@ -8403,7 +9235,8 @@
           if(own10){
             var kid10Id = matchSign(addFig(occ10.pattern, own10.pattern));
             var kid10 = kid10Id || null;
-            if(kid10){
+            if(kid10 && !ryKyawunZuciyaDone){
+              ryKyawunZuciyaDone = true;
               var g10 = kid10.goodness || 'mumtajizi';
               if(g10 === 'saidi') ryAnswers.push("Wannan mutum nada kyawun zuciya.");
               else if(g10 === 'nahisi') ryAnswers.push("Wannan mutum baida kyawun zuciya.");
@@ -8669,7 +9502,27 @@
         ryAnswers = ryAnswers.filter(function(t, i, a){ return a.indexOf(t) === i; });
         if(!ryAnswers.length) ryAnswers.push("Babu wata alama ta jifa ko sihiri da ta bayyana a wannan kasar.");
       }
-      rayuwaHtml =
+      var ryNameT = (state.ryName || '').trim();
+      var ryReady = (state.activeCategory !== 'rayuwa') || !!(ryNameT && state.ryGender);
+      var ryForm = '';
+      if(state.activeCategory === 'rayuwa'){
+        ryForm =
+          '<div class="reading-item" style="margin-bottom:14px;">' +
+            '<div class="wasan-team-field"><label>Sunan wanda ake bincike akansa</label>' +
+              '<input type="text" id="ryNameInput" placeholder="Suna" maxlength="40" value="' + escapeHtml(state.ryName || '') + '"></div>' +
+            '<div class="reading-item-text" style="margin:12px 0 8px;">Jinsin sa</div>' +
+            '<div class="chip-row">' +
+              '<button class="chip ry-gender-chip'+(state.ryGender==='namiji'?' active':'')+'" data-ry-gender="namiji">Namiji</button>' +
+              '<button class="chip ry-gender-chip'+(state.ryGender==='mace'?' active':'')+'" data-ry-gender="mace">Mace</button>' +
+            '</div>' +
+            (ryReady ? '' : '<div class="reading-item-text" style="margin-top:12px; opacity:.85;">Ka rubuta sunan wanda ake bincike akansa da jinsin sa kafin hukunci ya fito.</div>') +
+          '</div>';
+        if(ryReady){
+          var ryFemale = (state.ryGender === 'mace'), ryNameCap = subjCapName(ryNameT);
+          ryAnswers = ryAnswers.map(function(t){ return subjProcessText(t, {kind:'person', name: ryNameCap, fem: ryFemale, cfg:{k:'person'}}); });
+        }
+      }
+      rayuwaHtml = !ryReady ? ryForm : ryForm +
         '<div class="eyebrow" style="margin-top:6px;">'+ryHeading+'</div>' +
         '<div class="reading-item" style="margin-bottom:14px;">' +
           '<div class="reading-item-answers">' +
@@ -8690,7 +9543,12 @@
         '<div class="eyebrow" style="margin-top:6px;">'+escapeHtml(gmOverrideLabel)+'</div>' +
         '<div class="reading-item" style="margin-bottom:14px;">' +
           '<div class="reading-item-answers"><div class="reading-item-answer"><span>'+escapeHtml(gmOverrideText)+'</span></div></div>' +
-        '</div>';
+        '</div>' +
+        (gmOverrideReason ?
+          '<div class="eyebrow" style="margin-top:6px;">'+escapeHtml(gmOverrideReasonTitle)+'</div>' +
+          '<div class="reading-item" style="margin-bottom:14px;">' +
+            '<div class="reading-item-answers"><div class="reading-item-answer"><span>'+escapeHtml(gmOverrideReason)+'</span></div></div>' +
+          '</div>' : '');
     } else {
 
     // ---- FITAR DA SUNA (Al-Falak al-Mashhun, babin ikhraj al-ism) ----
@@ -8981,8 +9839,10 @@
       }
     }
 
-      interpWrap.innerHTML = tattalinHtml + zargiHtml + zubaHtml + sayanFiliHtml + samunAlheriHtml + aureHtml + komenAureHtml + komenAikiHtml + karfinJalabiHtml + karfinDafaiHtml + sonkaHtml + indaAbinNemaHtml + indaZakajeHtml + karkashinKasaHtml + wandaKamaHtml + meZanKarantaHtml + nomaKiwoHtml + tafiyaHtml + nmMulkiHtml + siffarHtml + wasanHtml + junaBiyuStatusHtml + meZataHaifaHtml + cikinHalalHtml + lafiyarDanCikinHtml + haihuYanayiHtml + kauraHijiraHtml + matsalarRashinHaihuwaHtml + disashewarHtml + mafarkiHtml + tafiyarAdduaHtml + muddaHtml + darajarAbuHtml + rayuwaMutuwaHtml + sadakaHtml + alkawariHtml + abuBataHtml + lottoHtml + kishiyaHtml + nemanAikiHtml + adduaHtml + sanaaHtml + adadinKudiHtml + maceZinaHtml + shekaruHtml + lokMutHtml + sanMutHtml + yakiHtml + fitarSunaHtml + hasashenYanayiHtml + kambunHtml + sataHtml + shariaHtml + abotaHtml + gsMaganaHtml + gamHtml + lfyrHtml + rlHtml + rayuwaHtml;
+      interpWrap.innerHTML = tattalinHtml + zargiHtml + zubaHtml + sayanFiliHtml + samunAlheriHtml + aureHtml + komenAureHtml + komenAikiHtml + karfinJalabiHtml + karfinDafaiHtml + sonkaHtml + indaAbinNemaHtml + indaZakajeHtml + karkashinKasaHtml + wandaKamaHtml + meZanKarantaHtml + nomaKiwoHtml + tafiyaHtml + nmMulkiHtml + siffarHtml + wasanHtml + junaBiyuStatusHtml + meZataHaifaHtml + cikinHalalHtml + lafiyarDanCikinHtml + haihuYanayiHtml + kauraHijiraHtml + matsalarRashinHaihuwaHtml + disashewarHtml + mafarkiHtml + tafiyarAdduaHtml + muddaHtml + darajarAbuHtml + rayuwaMutuwaHtml + sadakaHtml + alkawariHtml + abuBataHtml + lottoHtml + kishiyaHtml + bashiHtml + kudiYauHtml + nemanAikiHtml + adduaHtml + sanaaHtml + adadinKudiHtml + maceZinaHtml + shekaruHtml + lokMutHtml + sanMutHtml + yakiHtml + fitarSunaHtml + hasashenYanayiHtml + kambunHtml + sataHtml + shariaHtml + abotaHtml + gsMaganaHtml + gamHtml + lfyrHtml + rlHtml + rayuwaHtml;
     }
+
+    if(!gmOverrideText){ subjApplyLayer(interpWrap); }
 
     interpWrap.querySelectorAll('.gender-chip').forEach(function(chip){
       chip.addEventListener('click', function(){
@@ -9011,6 +9871,23 @@
         renderShieldChart();
       });
     });
+    interpWrap.querySelectorAll('input[data-kishiya-name]').forEach(function(el){
+      el.addEventListener('input', function(){ if(!state.kishiyaNames) state.kishiyaNames = ['','','']; state.kishiyaNames[parseInt(el.dataset.kishiyaName, 10)] = el.value; });
+      el.addEventListener('blur', function(){ setTimeout(function(){ var a = document.activeElement; if(a && a.tagName === 'INPUT' && interpWrap.contains(a)) return; renderShieldChart(); }, 300); });
+      el.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ el.blur(); } });
+    });
+
+    interpWrap.querySelectorAll('.bashi-chip').forEach(function(chip){
+      chip.addEventListener('click', function(){
+        state.bashiChoice = chip.dataset.bashi;
+        renderShieldChart();
+      });
+    });
+    interpWrap.querySelectorAll('input[data-bashi-name]').forEach(function(el){
+      el.addEventListener('input', function(){ if(!state.bashiNames) state.bashiNames = {karba:'', biya:''}; state.bashiNames[el.dataset.bashiName] = el.value; });
+      el.addEventListener('blur', function(){ setTimeout(function(){ var a = document.activeElement; if(a && a.tagName === 'INPUT' && interpWrap.contains(a)) return; renderShieldChart(); }, 300); });
+      el.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ el.blur(); } });
+    });
 
     interpWrap.querySelectorAll('.yanayi-chip').forEach(function(chip){
       chip.addEventListener('click', function(){
@@ -9029,6 +9906,19 @@
       yakiNameBEl.addEventListener('input', function(){ state.yakiB = yakiNameBEl.value; });
       yakiNameBEl.addEventListener('blur', function(){ renderShieldChart(); });
     }
+    // RAYUWA name + gender, AURE saurayi/budurwa names (re-render shortly after leaving a field so a chip tap is not lost)
+    [['ryNameInput','ryName'],['aureSaurayiInput','aureSaurayi'],['aureBudurwaInput','aureBudurwa']].forEach(function(pair){
+      var el = document.getElementById(pair[0]);
+      if(!el) return;
+      el.addEventListener('input', function(){ state[pair[1]] = el.value; });
+      el.addEventListener('blur', function(){ setTimeout(function(){ var a = document.activeElement; if(a && a.tagName === 'INPUT' && interpWrap.contains(a)) return; renderShieldChart(); }, 300); });
+    });
+    interpWrap.querySelectorAll('.ry-gender-chip').forEach(function(chip){
+      chip.addEventListener('click', function(){
+        state.ryGender = chip.dataset.ryGender;
+        renderShieldChart();
+      });
+    });
     interpWrap.querySelectorAll('.yaki-side-chip').forEach(function(chip){
       chip.addEventListener('click', function(){
         state.yakiSide = chip.dataset.yakiSide;
@@ -10410,9 +11300,56 @@
     renderCastPreview();
   }
 
+
+  /* ---------- Sanarwar sabon version ----------
+     Reads version.json (same folder, never cached) and, if its "build" is higher than APP_BUILD,
+     shows a small banner. type "content" = refresh the app in place; type "apk" = go to sabon.html (download page).
+     Fails silently when offline. To announce an update: raise "build" in version.json. */
+  var APP_BUILD = 5;
+  function checkForUpdate(){
+    try{
+      if(!window.fetch) return;
+      fetch('version.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(v){
+        if(!v || typeof v.build !== 'number' || v.build <= APP_BUILD) return;
+        var seen = null;
+        try{ seen = parseInt(localStorage.getItem('allon-update-dismissed') || '0', 10); }catch(e){}
+        if(seen && seen >= v.build) return;
+        if(document.getElementById('updBanner')) return;
+        var gt = document.getElementById('allonGate'); if(gt && gt.offsetParent !== null){ if((checkForUpdate.tries = (checkForUpdate.tries || 0) + 1) < 12) setTimeout(checkForUpdate, 5000); return; } // app still locked: no banner yet
+        var isApk = (v.type === 'apk');
+        var b = document.createElement('div');
+        b.id = 'updBanner';
+        b.style.cssText = 'position:fixed;left:10px;right:10px;bottom:12px;z-index:60;background:#2b1d12;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.4);font-size:14px;line-height:1.4;';
+        b.innerHTML =
+          '<div style="font-weight:700;margin-bottom:4px;">Akwai sabon version' + (v.version ? ' (' + escapeHtml(String(v.version)) + ')' : '') + '</div>' +
+          (v.notes ? '<div style="opacity:.9;margin-bottom:10px;">' + escapeHtml(String(v.notes)) + '</div>' : '<div style="margin-bottom:10px;"></div>') +
+          '<div style="display:flex;gap:8px;">' +
+            '<button id="updGo" style="flex:1;padding:9px;border:0;border-radius:8px;background:#B18F6E;color:#000;font-weight:700;">' + (isApk ? 'Sauke sabon app' : 'Sabunta yanzu') + '</button>' +
+            '<button id="updLater" style="padding:9px 14px;border:1px solid #777;border-radius:8px;background:transparent;color:#fff;">Daga baya</button>' +
+          '</div>';
+        document.body.appendChild(b);
+        document.getElementById('updLater').addEventListener('click', function(){
+          try{ localStorage.setItem('allon-update-dismissed', String(v.build)); }catch(e){}
+          b.remove();
+        });
+        document.getElementById('updGo').addEventListener('click', function(){
+          if(isApk){ window.location.href = v.page || 'sabon.html'; return; }
+          var done = function(){ window.location.reload(); };
+          try{
+            var jobs = [];
+            if(window.caches && caches.keys) jobs.push(caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); }));
+            if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){ return Promise.all(rs.map(function(r){ return r.unregister(); })); }));
+            Promise.all(jobs).then(done, done);
+          }catch(e){ done(); }
+        });
+      }).catch(function(){});
+    }catch(e){}
+  }
+
   renderCastRows();
   renderCastPreview();
   loadData();
+  setTimeout(checkForUpdate, 2500);
 })();
 </script>
 
@@ -10435,7 +11372,7 @@
     var m2 = m + 12 * a - 3;
     return d + Math.floor((153 * m2 + 2) / 5) + 365 * y2 + Math.floor(y2 / 4) - Math.floor(y2 / 100) + Math.floor(y2 / 400) - 32045;
   }
-  function jdnToIslamic(jdn){
+  function jdnToIslamicTab(jdn){
     var l = jdn - 1948440 + 10632;
     var n = Math.floor((l - 1) / 10631);
     l = l - 10631 * n + 354;
@@ -10447,11 +11384,11 @@
     return {year: year, month: month, day: day};
   }
   function isIslamicLeapYear(y){ return (11 * y + 14) % 30 < 11; }
-  function daysInIslamicMonth(y, m){
+  function daysInIslamicMonthTab(y, m){
     if(m === 12) return isIslamicLeapYear(y) ? 30 : 29;
     return (m % 2 === 1) ? 30 : 29;
   }
-  function islamicToJDN(y, m, d){
+  function islamicToJDNTab(y, m, d){
     return d + Math.ceil(29.5 * (m - 1)) + (y - 1) * 354 + Math.floor((3 + 11 * y) / 30) + 1948440 - 1;
   }
   function jdnToGregorianDate(jdn){
@@ -10465,6 +11402,42 @@
     var month = m + 3 - 12 * Math.floor(m / 10);
     var year = 100 * b + dd - 4800 + Math.floor(m / 10);
     return new Date(year, month - 1, day);
+  }
+  // ---- Umm al-Qura (the calendar used in Saudi Arabia) ----
+  // Uses the phone's built-in Umm al-Qura calendar; if it is not available the
+  // old tabular calculation above is used instead.
+  var UQ_FMT = null;
+  try{
+    UQ_FMT = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {day:'numeric', month:'numeric', year:'numeric'});
+    var uqTest = {};
+    UQ_FMT.formatToParts(new Date(2026, 10, 15)).forEach(function(pt){ uqTest[pt.type] = parseInt(pt.value, 10); });
+    if(!(uqTest.year > 1400 && uqTest.year < 1600 && uqTest.month >= 1 && uqTest.month <= 12 && uqTest.day >= 1 && uqTest.day <= 30)) UQ_FMT = null;
+  }catch(e){ UQ_FMT = null; }
+  function jdnToIslamic(jdn){
+    if(UQ_FMT){
+      try{
+        var o = {};
+        UQ_FMT.formatToParts(jdnToGregorianDate(jdn)).forEach(function(pt){ o[pt.type] = parseInt(pt.value, 10); });
+        if(o.year && o.month && o.day) return {year: o.year, month: o.month, day: o.day};
+      }catch(e){}
+    }
+    return jdnToIslamicTab(jdn);
+  }
+  function islamicToJDN(y, m, d){
+    var est = islamicToJDNTab(y, m, d);
+    if(!UQ_FMT) return est;
+    for(var k = -3; k <= 3; k++){
+      var h = jdnToIslamic(est + k);
+      if(h.year === y && h.month === m && h.day === d) return est + k;
+    }
+    return est;
+  }
+  function daysInIslamicMonth(y, m){
+    if(!UQ_FMT) return daysInIslamicMonthTab(y, m);
+    var ny = y, nm = m + 1;
+    if(nm > 12){ nm = 1; ny++; }
+    var n = islamicToJDN(ny, nm, 1) - islamicToJDN(y, m, 1);
+    return (n === 29 || n === 30) ? n : daysInIslamicMonthTab(y, m);
   }
   function isUnsuitable(hijriDay, dow){
     return UNSUITABLE_DAYS.indexOf(hijriDay) !== -1 || UNSUITABLE_DOW.indexOf(dow) !== -1;

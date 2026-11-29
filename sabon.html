@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ha"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALLON BINCIKE — Sabon version</title>
+<style>
+body{margin:0;background:#B18F6E;color:#000;font-family:sans-serif;padding:24px;line-height:1.5}
+.card{max-width:480px;margin:0 auto;background:#2b1d12;color:#fff;border-radius:14px;padding:20px}
+h1{font-size:20px;margin:0 0 6px} .v{opacity:.8;margin-bottom:12px}
+a.btn{display:block;text-align:center;background:#B18F6E;color:#000;font-weight:700;padding:14px;border-radius:10px;text-decoration:none;margin:16px 0}
+ol{padding-left:20px;margin:8px 0} .muted{opacity:.8;font-size:14px}
+</style></head><body>
+<div class="card">
+  <h1>ALLON BINCIKE</h1>
+  <div class="v" id="ver">Ana dubawa...</div>
+  <div id="notes"></div>
+  <a class="btn" id="dl" href="#" style="display:none">Sauke sabon app</a>
+  <div class="muted" id="msg"></div>
+  <div style="margin-top:14px;font-weight:700">Yadda ake sanyawa:</div>
+  <ol>
+    <li>Ka danna "Sauke sabon app" ka jira ya sauka.</li>
+    <li>Ka bude fayil din da ya sauka ka sanya shi a saman tsohon (ba sai ka cire tsohon ba).</li>
+    <li>Idan wayar ta nemi izini, ka bada izinin sanya app daga wannan source.</li>
+    <li>Ka bude app din; lambar kullewarka tana nan yadda take.</li>
+  </ol>
+</div>
+<script>
+fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(v){
+  document.getElementById('ver').textContent='Sabon version: '+(v.version||v.build);
+  document.getElementById('notes').textContent=v.notes||'';
+  var dl=document.getElementById('dl');
+  if(v.apkUrl){dl.href=v.apkUrl;dl.style.display='block';}
+  else{document.getElementById('msg').textContent='Ba a riga an saka link din sauke app ba. Ka sake dubawa nan gaba ko ka tuntubi mai app din.';}
+}).catch(function(){document.getElementById('ver').textContent='Ba a iya dubawa yanzu. Ka kunna internet ka sake gwadawa.';});
+</script></body></html>
