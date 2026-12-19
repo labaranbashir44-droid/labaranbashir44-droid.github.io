@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ha">
+<head>
+<meta charset="utf-8">
+<title>ALLON BINCIKE · Code Generator</title>
+<meta name="claude:search" content="Private activation-code generator for the ALLON BINCIKE geomancy app. The owner types a secret passphrase, the page derives the same signing key every time, shows the public key, and signs a phone's device ID to produce an activation code. Nothing is stored in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#241708; --card:#382812; --ink:#EDE3CC; --dim:#b9a98a; --gold:#E8B94A; --gold-ink:#241708; --ok:#B9E4C9; --bad:#ffb4a8; --field:#fff; --field-ink:#241708;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){ --bg:#F3EBDA; --card:#E6D8BA; --ink:#2b1c0a; --dim:#6b5a3c; --gold:#8a5a00; --gold-ink:#fff; --ok:#1d6b43; --bad:#a3261a; --field:#fff; --field-ink:#2b1c0a; }
+}
+:root[data-theme="dark"]{ --bg:#241708; --card:#382812; --ink:#EDE3CC; --dim:#b9a98a; --gold:#E8B94A; --gold-ink:#241708; --ok:#B9E4C9; --bad:#ffb4a8; --field:#fff; --field-ink:#241708; }
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+main{max-width:420px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.25rem;margin:0 0 4px}
+p.sub{margin:0 0 18px;color:var(--dim);font-size:.9rem}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:.8rem;color:var(--dim);margin-bottom:6px}
+input,textarea{width:100%;padding:11px;border:0;border-radius:9px;font-size:1rem;background:var(--field);color:var(--field-ink);font-family:ui-monospace,Menlo,Consolas,monospace}
+textarea{resize:none}
+button{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:10px;font-size:1rem;background:var(--gold);color:var(--gold-ink);cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--dim)}
+button:disabled{opacity:.5}
+.msg{min-height:1.3em;margin-top:8px;font-size:.88rem}
+.ok{color:var(--ok)} .bad{color:var(--bad)}
+.out{word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;background:rgba(0,0,0,.18);border-radius:8px;padding:10px;margin-top:8px}
+.fp{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>ALLON BINCIKE · Code</h1>
+  <p class="sub">Key ɗin yana fitowa daga kalmar sirrinka. Ba a ajiye komai a wayar nan, don haka ba zai ɓace ba.</p>
+
+  <div class="card">
+    <label for="pass">Kalmar sirrinka (passphrase)</label>
+    <input id="pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="kalmomi 5 ko fiye, naka kai kaɗai">
+    <button id="unlock">Buɗe key</button>
+    <div class="msg" id="m1"></div>
+    <div id="keyBox" class="hidden">
+      <label style="margin-top:10px">Alamar key (fingerprint). Tana canzawa idan ka rubuta kalmar sirri dabam</label>
+      <div class="out fp" id="fp"></div>
+      <label style="margin-top:12px">Public key (wannan ne ake sanyawa a cikin app)</label>
+      <div class="out" id="pub"></div>
+      <button class="alt" id="copyPub">Kwafi public key</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="signBox">
+    <label for="did">ID na wayar abokin ciniki</label>
+    <input id="did" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX">
+    <button id="gen">Ƙirƙiri code</button>
+    <div class="msg" id="m2"></div>
+    <div id="codeBox" class="hidden">
+      <div class="out" id="code"></div>
+      <button class="alt" id="copyCode">Kwafi code</button>
+    </div>
+  </div>
+</main>
+
+<script>
+//CORE-START
+var P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
+var N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+var GX = 0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n;
+var GY = 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n;
+function md(a){ a %= P; return a < 0n ? a + P : a; }
+function inv(a){
+  var t = 0n, nt = 1n, r = P, nr = md(a);
+  while(nr !== 0n){ var q = r / nr; var x = t - q * nt; t = nt; nt = x; x = r - q * nr; r = nr; nr = x; }
+  return md(t);
+}
+function padd(p, q){
+  if(!p) return q; if(!q) return p;
+  var l;
+  if(p[0] === q[0]){
+    if(md(p[1] + q[1]) === 0n) return null;
+    l = md(3n * p[0] * p[0] - 3n) * inv(2n * p[1]) % P;
+  } else {
+    l = md((q[1] - p[1])) * inv(q[0] - p[0]) % P;
+  }
+  var x = md(l * l - p[0] - q[0]);
+  return [x, md(l * (p[0] - x) - p[1])];
+}
+function pmul(k, p){
+  var r = null, a = p;
+  while(k > 0n){ if(k & 1n) r = padd(r, a); a = padd(a, a); k >>= 1n; }
+  return r;
+}
+function toB64u(bytes){
+  var s = ''; for(var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function bigTo32(n){
+  var b = new Uint8Array(32);
+  for(var i = 31; i >= 0; i--){ b[i] = Number(n & 255n); n >>= 8n; }
+  return b;
+}
+async function deriveJwk(pass){
+  var enc = new TextEncoder();
+  var base = await crypto.subtle.importKey('raw', enc.encode(pass.normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+  var bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', iterations:600000, salt: enc.encode('ALLON-BINCIKE-signing-key-v1')}, base, 512);
+  var u = new Uint8Array(bits), v = 0n;
+  for(var i = 0; i < u.length; i++) v = (v << 8n) | BigInt(u[i]);
+  var d = (v % (N - 1n)) + 1n;
+  var Q = pmul(d, [GX, GY]);
+  return {kty:'EC', crv:'P-256', x:toB64u(bigTo32(Q[0])), y:toB64u(bigTo32(Q[1])), d:toB64u(bigTo32(d))};
+}
+async function signId(jwk, id){
+  var key = await crypto.subtle.importKey('jwk', {kty:jwk.kty, crv:jwk.crv, x:jwk.x, y:jwk.y, d:jwk.d, ext:true}, {name:'ECDSA', namedCurve:'P-256'}, false, ['sign']);
+  var sig = await crypto.subtle.sign({name:'ECDSA', hash:'SHA-256'}, key, new TextEncoder().encode(id));
+  return toB64u(new Uint8Array(sig));
+}
+//CORE-END
+
+(function(){
+  if(typeof document === 'undefined') return;
+  var $ = function(i){ return document.getElementById(i); };
+  var jwk = null;
+  function say(id, t, cls){ var e = $(id); e.textContent = t; e.className = 'msg ' + (cls || ''); }
+  async function copy(text, id){
+    try{ await navigator.clipboard.writeText(text); say(id, 'An kwafi.', 'ok'); }
+    catch(e){ say(id, 'Ka kwafa da hannu.', 'bad'); }
+  }
+  $('unlock').onclick = async function(){
+    var p = $('pass').value;
+    if(p.trim().length < 12){ say('m1', 'Kalmar sirri ta yi gajarta. Ka yi aƙalla haruffa 12 (ko kalmomi 5 ko fiye).', 'bad'); return; }
+    var b = $('unlock'); b.disabled = true; say('m1', 'Ana ƙirƙirar key... (na ɗan lokaci kaɗan)');
+    try{
+      jwk = await deriveJwk(p);
+      var pub = JSON.stringify({kty:jwk.kty, crv:jwk.crv, x:jwk.x, y:jwk.y});
+      $('pub').textContent = pub;
+      $('fp').textContent = jwk.x.slice(0, 8) + ' · ' + jwk.y.slice(0, 8);
+      $('keyBox').classList.remove('hidden');
+      $('signBox').classList.remove('hidden');
+      say('m1', 'An buɗe key.', 'ok');
+    }catch(e){ say('m1', 'Wannan browser ɗin bai goyi bayan wannan ba.', 'bad'); }
+    b.disabled = false;
+  };
+  $('copyPub').onclick = function(){ copy($('pub').textContent, 'm1'); };
+  $('gen').onclick = async function(){
+    var id = $('did').value.trim().toUpperCase();
+    if(!/^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(id)){ say('m2', 'ID ɗin bai yi daidai ba. Misali: ABCDE-23456', 'bad'); return; }
+    try{
+      var c = await signId(jwk, id);
+      $('code').textContent = c; $('codeBox').classList.remove('hidden');
+      say('m2', 'Code ɗin wannan ID ne kaɗai.', 'ok');
+    }catch(e){ say('m2', 'An samu matsala wajen ƙirƙirar code.', 'bad'); }
+  };
+  $('copyCode').onclick = function(){ copy($('code').textContent, 'm2'); };
+})();
+</script>
+</body>
+</html>
